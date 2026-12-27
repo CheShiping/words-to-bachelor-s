@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="词间日和 · Words in Bloom —— 专升本双词书学习应用，线上地址 cheshiping.github.io/words-to-bachelor-s">
+  <img src="./assets/readme/hero.svg" width="100%" alt="词间日和 · Words in Bloom —— 专升本真题词书学习应用，线上地址 cheshiping.github.io/words-to-bachelor-s">
 </p>
 
 <p align="center">
@@ -11,11 +11,11 @@
   <img src="https://img.shields.io/badge/Next.js-15-b56f82?style=flat-square" alt="Next.js 15">
   <img src="https://img.shields.io/badge/React-19-b56f82?style=flat-square" alt="React 19">
   <img src="https://img.shields.io/badge/%E9%9D%99%E6%80%81%E5%AF%BC%E5%87%BA-out%2F-b56f82?style=flat-square" alt="静态导出到 out/">
-  <img src="https://img.shields.io/badge/%E4%B8%89%E8%AF%8D%E4%B9%A6-8%2C502%20%E6%9D%A1-b56f82?style=flat-square" alt="三词书，共 8,502 条">
+  <img src="https://img.shields.io/badge/%E5%9B%9B%E8%AF%8D%E4%B9%A6-12%2C351%20%E6%9D%A1-b56f82?style=flat-square" alt="四词书，共 12,351 条">
 </p>
 
 <p align="center">
-  把《2027 专升本 3500 词》《专升本真题核心词组》与《你还在背单词吗》做成一间可以一直待下去的网页书房。<br>
+  把《专升本真题核心词组》《你还在背单词吗》《真题单词频率统计》与《真题短语频率统计》做成一间可以一直待下去的网页书房。<br>
   打开先选词书，浏览器自动记住；无需登录，学习进度只写在你自己的浏览器里。
 </p>
 
@@ -36,11 +36,11 @@
 
 ## 能做什么
 
-- **三词书** —— 首次打开先选一本，浏览器自动记住；顶栏随时切换，每本书的进度、收藏与复习排期各自独立保留。
-- **词典库** —— 3500 词书 3,289 词 / 33 组词集；真题词组书 764 条 / 39 页；4449 词书按每 200 词一组分为 23 组，按词性分类筛选；支持搜索、排序与分页。
-- **沉浸学习** —— 一次只面对一个词：大字、音标、释义（词组书配英文例句与中文译文，4449 词书含多条词性释义），配 `学习 / 待复习 / 已掌握` 三档状态。
+- **四词书** —— 首次打开先选一本，浏览器自动记住；顶栏随时切换，每本书的进度、收藏与复习排期各自独立保留（原 3500 词书已下架）。
+- **词典库** —— 真题词组书 764 条 / 39 页；4449 词书 4,449 词 / 23 组；真题单词频率统计 6,649 词 / 4 档 57 组；真题短语频率统计 489 条 / 14 组（含 26 条形近易混补充）；支持按词集、词性 / 分类、状态筛选与搜索、排序、分页。
+- **沉浸学习** —— 一次只面对一个词：大字与释义（词组书配英文例句与中文译文；词频书展示真题出现频次，短语词频书附用法提示），配 `学习 / 待复习 / 已掌握` 三档状态。
 - **记忆卡片** —— 点击翻面，左右滑动换卡；可单独按词集或状态抽卡，待复习的词可一键标为「已掌握」。
-- **记忆测试** —— 看释义选单词、看单词选释义、拼写填空三种题型混合出题（词组书只出中英互测），答完给错题清单。
+- **记忆测试** —— 看释义选单词、看单词选释义、拼写填空三种题型混合出题（词组书与短语词频书只出中英互测），答完给错题清单。
 - **间隔复习** —— 答对累积、答错清零并重新排期，复习时间从 4 小时递增到 30 天。
 - **移动端手势** —— 左右滑动切换单词、卡片乃至整个页面，底部导航常驻，触屏目标均不小于 44px。
 - **明暗双主题** —— 夜樱模式默认跟随系统偏好，也可在顶栏手动切换并记住选择。
@@ -49,28 +49,19 @@
 ## 词库是怎么来的
 
 <p align="center">
-  <img src="./assets/readme/pipeline.svg" width="100%" alt="数据流：docs 下的词表 Markdown 经 build_catalog.py 解析清洗，生成 catalog.json，再由 Next.js 静态导出到 out">
+  <img src="./assets/readme/pipeline.svg" width="100%" alt="数据流：docs 下的词表 Markdown / 词频 JSON 经 build_books.py 解析清洗，生成四本词书与清单，再由 Next.js 静态导出到 out">
 </p>
 
-词表原文是 PDF 转出来的文本，直接拿来用会踩到一堆坑。`scripts/build_catalog.py` 逐条处理：
+`scripts/build_books.py` 把 `docs/` 下的四份源数据解析成四本词书与一份清单，确定性可复现；`init.sh` 会重新生成后逐文件 diff 做幂等校验。
 
-- 还原被换行截断的音标与释义 —— `misunderstand` 的音标、`announcement` 的「通知」都会接回去；
-- 滤掉混在词条里的对话噪声（「好的，我们继续。这是第 20 组单词。」这类）；
-- 修正被拆开的单词 —— `caf é → café`、`o ’ clock → o'clock`；
-- 按原书编排划分难度——**基础词**（1–2200）、**进阶词**（2301–3000）、**高分词**（3101–3500）；
-- 依据词性生成 `名词 / 动词 / 形容词 …` 分类，供词典库筛选；
-- 全局去重（保留首次释义），并保留原书序号 —— 第 1493 号就是 `black`，和纸质书一一对得上。
-
-> 原书 3500 个序号中，1492–1499 在原文里写作 `149 2`、`149 3`，2201–2300 与 3001–3100 则整段缺失，最终收录 3,289 个单词。
-
-词组书由同一个脚本的 `parse_phrases()` 解析 `docs/专升本真题核心词组.md` 的 4 列表格：
+**专升本真题核心词组** 由 `parse_phrases()` 解析 `docs/专升本真题核心词组.md` 的 4 列表格：
 
 - 按原书 **39 页**分节，764 条编号 1–764 逐条校验（列数、编号连续、例句必须是英文 + 中文两行）；
 - 多义项的 `<br>` 合并成中文分号，避免把 HTML 带进界面；
 - 从 `usage. / phrv. / idm. / collocation.` 等标签派生 7 类分类，供词典库筛选；
 - 例句拆成 `exampleEn / exampleZh` 两个字段；Word 列里的 `(sb)`、`…` 原样保留，这是真题原形态。
 
-4449 词书由同一个脚本的 `parse_words_4449()` 解析 `docs/2027专升本英语你还在背单词吗.md` 的 3 列表格：
+**你还在背单词吗** 由 `parse_words_4449()` 解析 `docs/2027专升本英语你还在背单词吗.md` 的 3 列表格：
 
 - 正文按每 **200 词一组**分节（共 23 组：22×200 + 末组 49），4449 条编号 1–4449 逐条校验；
   原书左栏 `Word` 与右栏 `Meaning` 按编号一一对应，附录 B 仍保留逐页原文备份；
@@ -79,7 +70,25 @@
 - PDF 原文用 137 个康熙部首 / CJK 简化偏旁兼容字符，正文已用 NFKC + 22 个显式映射统一成规范汉字，
   用字对照见 `docs/` 附录 A，逐页原始文本见附录 B。
 
-四份数据（3500 词书、词组书、4449 词书、词书清单）都由 `npm run catalog` 确定性生成，`init.sh` 会重新生成后逐文件 diff 做幂等校验。前端只先取几 KB 的清单，再按用户选择拉取对应词书，加新词书无需改前端代码。
+**真题单词频率统计** 由 `parse_words_freq()` 解析 `docs/真题单词频率统计.json`（25 省历年真题语料统计）：
+
+- 共 **6,649 词**：大纲内 4,140 词（高频 ≥50 次 1,200、中频 20–49 次 860、低频 1–19 次 2,080）+ 超纲 2,509 词；
+- 四档按 **每 120 词一组**切分，共 57 组（高频 10 / 中频 8 / 低频 18 / 超纲 21），组内按真题频次从高到低；
+- 全书连续编号 1–6,649，频次写入 `freq` 字段，页面以「真题 N 次」徽章展示；首条释义的词性标签派生 16 类分类；
+- 释义中的换行义项合并成中文分号；四档分区写入 `section`，首页「长期学习路径」按四档显示进度。
+
+**真题短语频率统计** 由 `parse_phrases_freq()` 解析 `docs/真题短语频率统计.json` 与 `docs/真题短语形近易混.json`：
+
+- 主表 **463 条**按四类分组（动词短语 268 / 介词与连词短语 108 / 形容词短语 54 / 固定搭配与句型 33），每 **40 条一组**共 13 组；
+- 第五部分 37 组形近易混里未被主表收录的 **26 条**单独成「形近易混短语」补充组，去重后共 **489 条 / 14 组**；
+- 频次写入 `freq`，用法提示写入可选 `hint`，在学习卡与记忆卡背面以「提示：」展示；
+- 短语书不出拼写题；词频书支持拼写题；清单用 `startFromFirst` 标记让首页从第一组（高频词 / 动词短语）开始推荐。
+
+原《2027 专升本零基础 3500 词》已从词书清单下架（不再构建 `catalog.json`），其源文件与解析器作为历史归档保留在
+`docs/2027专升本零基础3500词汇.md` 和 `scripts/build_catalog.py`；老用户留在 `localStorage` 的 `words-3500` 进度分桶
+不会被删除，但再次打开时会回到选书弹框重新选择当前上架的词书。
+
+五份数据（四本词书 + 词书清单）都由 `npm run catalog` 确定性生成。前端只先取几 KB 的清单，再按用户选择拉取对应词书，加新词书无需改前端代码。
 
 ## 快速开始
 
@@ -102,12 +111,13 @@ npm run catalog                      # = python scripts/build_books.py
 node scripts/check_migration.mjs     # 改动进度存储后跑一次回归（6 组断言）
 ```
 
-`scripts/build_books.py` 输出三份文件，生成结果确定性可复现：
+`scripts/build_books.py` 输出五份文件，生成结果确定性可复现：
 
 ```text
-public/data/catalog.json                3500 词书（3,289 词）
 public/data/books/phrases-764.json      真题核心词组（764 条）
 public/data/books/words-4449.json       你还在背单词吗（4,449 词）
+public/data/books/words-freq.json       真题单词频率统计（6,649 词 / 57 组）
+public/data/books/phrases-freq.json     真题短语频率统计（489 条 / 14 组）
 public/data/books/index.json            词书清单（元信息 + 能力开关 + dataUrl）
 ```
 
@@ -134,9 +144,9 @@ npm run build
 ```text
 app/                 页面与全局样式（App Router）
 components/          BloomApp.jsx（应用主体）、userStorage.mjs（进度分桶与 v2→v3 迁移）
-public/data/         catalog.json（3500 词书）+ books/（词组书 JSON 与 index.json 清单）
-docs/                三份词表原文 Markdown
-scripts/             build_books.py（多词书管线）、check_migration.mjs（存储回归）
+public/data/         books/（四本词书 JSON 与 index.json 清单）
+docs/                四本词书的源数据（Markdown / JSON）+ 归档的 3500 词表
+scripts/             build_books.py（多词书管线）、check_migration.mjs、check_books_ui.mjs 等
 assets/readme/       README 配图（SVG + WebP）
 out/                 npm run build 的静态产物
 ```

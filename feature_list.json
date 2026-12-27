@@ -135,6 +135,22 @@
       "dependencies": ["feat-016"],
       "status": "done",
       "evidence": "docs/2027专升本英语你还在背单词吗.md 正文重写为 23 组（22×200 + 末组 49），4449 条编号连续，附录 B 仍保留 223 页逐页原文；npm run catalog 生成 words-4449.json：collections=23、wordCount=[200]×22+[49]、collectionId 改 group-NN，catalog.json 与 phrases-764.json 字节不变；node scripts/check_books_ui.mjs 61/61 通过（词典库「共 23 组词集 · 筛选到 4449 个单词」、卡片徽章「第 1 组 · 1–200」、切书/筛选/拼写题/进度隔离/v2 迁移/无 JS 异常），截图见 shots/book-picker/05b、05c；CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh 全门禁通过，out/ 已重新导出"
+    },
+    {
+      "id": "feat-018",
+      "name": "接入《真题单词频率统计》《真题短语频率统计》两本词书",
+      "description": "把 docs/真题单词频率统计.json / 真题短语频率统计.json / 真题短语形近易混.json 接入 build_books.py：生成 words-freq.json（6649 词 / 高频·中频·低频·超纲四档 57 组，freq + section）与 phrases-freq.json（463 条主表 + 形近易混补充 26 条 = 489 条 / 14 组，freq + hint），清单加两条（hasSections / spellingEnabled / startFromFirst）；前端支持可选 freq 徽章与 hint 提示块，首页学习路径分区由 collections[].section 动态派生，选书弹框改 3 列布局；init.sh 纳入词频书数据幂等校验",
+      "dependencies": ["feat-012", "feat-013"],
+      "status": "done",
+      "evidence": "npm run catalog：words-freq 57 单元 / 6649 词 / 16 类，phrases-freq 14 单元 / 489 条（形近易混补充 26）；phrases-764.json 与 words-4449.json 字节不变；node scripts/check_books_ui.mjs 102/102 通过（四书弹框 / 频次徽章 / 提示块 / 四档学习路径 / 推荐第一组 / 重复去重 / 无 JS 异常），截图见 shots/book-picker/01、05d~05h；node scripts/check_migration.mjs 6/6；node scripts/check_flash_mastered.mjs 30/30；CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh 全门禁通过，out/ 已重新导出"
+    },
+    {
+      "id": "feat-019",
+      "name": "下架 3500 词书并保留旧进度",
+      "description": "按用户要求从词书清单移除 words-3500，停止构建 catalog.json 并删除 public/data/catalog.json；FALLBACK_BOOKS 只保留已上架四本书；v2→v3 迁移仍把旧进度保留在 books[words-3500] 旧桶，BloomApp 遇到已下架 activeBookId 自动清空并回到首访选书弹框",
+      "dependencies": ["feat-012", "feat-018"],
+      "status": "done",
+      "evidence": "清单 manifest 仅 phrases-764 / words-4449 / words-freq / phrases-freq；选书弹框 4 本、首屏无需滚动、不出现 3500；check_books_ui 102/102（含 v2 迁移后旧状态保留在 words-3500 桶、activeBookId 清空并回到选书弹框）；init.sh 五份数据幂等通过，out/ 已重新导出"
     }
   ]
 }

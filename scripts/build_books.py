@@ -6,12 +6,15 @@
 
 默认输出根目录为 public/data，会生成：
 
-    catalog.json                 3500 词书（复用 build_catalog.py 的解析逻辑，保持字节一致）
     books/phrases-764.json       专升本真题核心词组（764 条）
     books/words-4449.json        你还在背单词吗（4449 词）
+    books/words-freq.json        真题单词频率统计（6649 词 / 4 档 57 组）
+    books/phrases-freq.json      真题短语频率统计（463 条 + 形近易混补充 26 条）
     books/index.json             词书清单（前端只先取这份，再按选择拉对应词书）
 
-以后新增词书：写一个 parse_xxx()，在 build() 里追加一个 JSON 与一条清单记录即可。
+原 3500 词书已下架，不再进入清单与构建产物；其源文件（docs/2027专升本零基础3500词汇.md、
+scripts/build_catalog.py）仅作历史归档。以后新增词书：写一个 parse_xxx()，
+在 build() 里追加一个 JSON 与一条清单记录即可。
 所有输出均为确定性生成（无时间戳、无随机），便于 init.sh 做幂等校验。
 """
 import io
@@ -21,12 +24,12 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_catalog import build as build_words_3500  # noqa: E402
 
-MD_3500 = os.path.join(ROOT, "docs", "2027专升本零基础3500词汇.md")
 MD_PHRASES = os.path.join(ROOT, "docs", "专升本真题核心词组.md")
 MD_4449 = os.path.join(ROOT, "docs", "2027专升本英语你还在背单词吗.md")
+WORDS_FREQ_SRC = os.path.join(ROOT, "docs", "真题单词频率统计.json")
+PHRASES_FREQ_SRC = os.path.join(ROOT, "docs", "真题短语频率统计.json")
+PHRASES_CONFUSABLE_SRC = os.path.join(ROOT, "docs", "真题短语形近易混.json")
 
 PAGE_RE = re.compile(r"^##\s+第\s*(\d+)\s*页\s*·\s*(\d+)\s*[–\-—]\s*(\d+)\s*$")
 GROUP_RE_4449 = re.compile(r"^##\s+第\s*(\d+)\s*组\s*·\s*(\d+)\s*[–\-—]\s*(\d+)\s*$")
@@ -233,6 +236,219 @@ def parse_words_4449(md_path):
     return collections, words
 
 
+# ---------------------------------------------------------------------------
+# 真题词频书源数据（docs/真题单词频率统计.json 等，由 25 省真题语料统计得到）
+# ---------------------------------------------------------------------------
+FREQ_WORD_UNIT = 120
+# 与 PDF 四部分一致：高频 ≥50 / 中频 20–49 / 低频 1–19 / 超纲（不在 4449 词表）
+FREQ_WORD_BANDS = [
+    ("high", "高频词", 1200),
+    ("mid", "中频词", 860),
+    ("low", "低频词", 2080),
+    ("out", "超纲词", 2509),
+]
+POS_CATEGORY_FREQ = dict(POS_CATEGORY_4449)
+POS_CATEGORY_FREQ.update({"interj": "感叹词", "det": "限定词", "pl": "名词"})
+POS_HEAD_RE = re.compile(r"^\s*([a-z]+(?:[./&][a-z]+)*)\.")
+
+FREQ_PHRASE_UNIT = 40
+FREQ_PHRASE_CATS = [
+    ("verb", "动词短语", 268),
+    ("prep", "介词与连词短语", 108),
+    ("adj", "形容词短语", 54),
+    ("fixed", "固定搭配与句型", 33),
+]
+FREQ_PHRASE_EXTRA_CAT = "形近易混短语"
+FREQ_PHRASE_EXTRA_COUNT = 26
+
+
+def normalize_meaning(value):
+    """词频源释义用换行分隔多个词性义项；数据层统一成中文分号，与其它词书一致。"""
+    lines = [tidy(part).rstrip("；; ") for part in str(value).replace("\r", "").split("\n")]
+    return "；".join(part for part in lines if part)
+
+
+def pos_category(meaning, table):
+    m = POS_HEAD_RE.match(meaning)
+    if not m:
+        return "其他"
+    first = re.split(r"[./&]", m.group(1))[0]
+    return table.get(first, "其他")
+
+
+def freq_band_of(entry):
+    if not entry.get("syllabus"):
+        return "out"
+    freq = int(entry["freq"])
+    if freq >= 50:
+        return "high"
+    if freq >= 20:
+        return "mid"
+    return "low"
+
+
+def parse_words_freq(json_path):
+    """解析 docs/真题单词频率统计.json → 四档 57 个单元（每 120 词一组）。
+
+    编号按全书顺序 1..6649 连续（高频→中频→低频→超纲），频次保留在 freq 字段；
+    每档词按频次降序，分区名写入 section（供首页长期学习路径使用）。"""
+    entries = read_json(json_path).get("entries", [])
+    expected_total = sum(count for _, _, count in FREQ_WORD_BANDS)
+    if len(entries) != expected_total:
+        raise SystemExit("word-freq 词条数应为 %d，实际 %d" % (expected_total, len(entries)))
+
+    collections = []
+    words = []
+    seen = set()
+    number = 0
+    for band_key, band_title, expected in FREQ_WORD_BANDS:
+        items = [e for e in entries if freq_band_of(e) == band_key]
+        if len(items) != expected:
+            raise SystemExit("%s 词数应为 %d，实际 %d" % (band_title, expected, len(items)))
+        for i in range(len(items) - 1):
+            if int(items[i]["freq"]) < int(items[i + 1]["freq"]):
+                raise SystemExit("%s 未按频次降序：%s" % (band_title, items[i]["word"]))
+        for start in range(0, len(items), FREQ_WORD_UNIT):
+            chunk = items[start:start + FREQ_WORD_UNIT]
+            first = number + 1
+            last = number + len(chunk)
+            unit_no = start // FREQ_WORD_UNIT + 1
+            cid = "%s-%02d" % (band_key, unit_no)
+            ctitle = "%s · 第 %d–%d 词" % (band_title, first, last)
+            collections.append({
+                "id": cid,
+                "title": ctitle,
+                "section": band_title,
+                "sortOrder": len(collections),
+                "wordCount": len(chunk),
+                "range": [first, last],
+            })
+            for entry in chunk:
+                word = tidy(entry["word"])
+                meaning = normalize_meaning(entry["meaning"])
+                if not word or not meaning:
+                    raise SystemExit("word-freq 第 %d 条有空字段" % (number + 1))
+                key = word.lower()
+                if key in seen:
+                    raise SystemExit("word-freq 单词重复：%s" % word)
+                seen.add(key)
+                number += 1
+                words.append({
+                    "id": number,
+                    "number": number,
+                    "word": word,
+                    "meaning": meaning,
+                    "category": pos_category(meaning, POS_CATEGORY_FREQ),
+                    "collectionId": cid,
+                    "collectionTitle": ctitle,
+                    "section": band_title,
+                    "freq": int(entry["freq"]),
+                })
+
+    expected_units = sum((count + FREQ_WORD_UNIT - 1) // FREQ_WORD_UNIT for _, _, count in FREQ_WORD_BANDS)
+    if len(collections) != expected_units or number != expected_total:
+        raise SystemExit("word-freq 单元数异常：%d 单元 / %d 词" % (len(collections), number))
+    return collections, words
+
+
+def parse_phrases_freq(json_path, confusable_path):
+    """解析 docs/真题短语频率统计.json + 形近易混补充。
+
+    主表 463 条按四类分组、每 40 条一组（13 个单元）；第五部分形近易混里
+    未出现在主表的 26 条补成「形近易混短语」单元（不与主表重复），共 489 条。
+    编号按全书顺序 1..489 连续，频次写入 freq，用法提示写入可选 hint。"""
+    phrases = read_json(json_path)
+    expected_total = sum(count for _, _, count in FREQ_PHRASE_CATS)
+    if len(phrases) != expected_total:
+        raise SystemExit("phrase-freq 条数应为 %d，实际 %d" % (expected_total, len(phrases)))
+
+    collections = []
+    words = []
+    seen = set()
+    number = 0
+
+    def add_phrase(phrase, meaning):
+        if not phrase or not meaning:
+            raise SystemExit("phrase-freq 有空词条")
+        key = phrase.lower()
+        if key in seen:
+            raise SystemExit("phrase-freq 短语重复：%s" % phrase)
+        seen.add(key)
+
+    def make_unit(cat_key, cat_title, items, category, collection_title=None):
+        nonlocal number
+        for start in range(0, len(items), FREQ_PHRASE_UNIT):
+            chunk = items[start:start + FREQ_PHRASE_UNIT]
+            first = number + 1
+            last = number + len(chunk)
+            unit_no = start // FREQ_PHRASE_UNIT + 1
+            cid = "%s-%02d" % (cat_key, unit_no)
+            ctitle = collection_title or "%s · 第 %d–%d 条" % (cat_title, first, last)
+            collections.append({
+                "id": cid,
+                "title": ctitle,
+                "sortOrder": len(collections),
+                "wordCount": len(chunk),
+                "range": [first, last],
+            })
+            for item in chunk:
+                number += 1
+                word = {
+                    "id": number,
+                    "number": number,
+                    "word": item["phrase"],
+                    "meaning": item["meaning"],
+                    "category": category,
+                    "collectionId": cid,
+                    "collectionTitle": ctitle,
+                    "freq": int(item["freq"]),
+                }
+                if item.get("hint"):
+                    word["hint"] = item["hint"]
+                words.append(word)
+
+    for cat_key, cat_title, expected in FREQ_PHRASE_CATS:
+        items = [p for p in phrases if p.get("cat") == cat_title]
+        if len(items) != expected:
+            raise SystemExit("%s 条数应为 %d，实际 %d" % (cat_title, expected, len(items)))
+        for i in range(len(items) - 1):
+            if int(items[i]["freq"]) < int(items[i + 1]["freq"]):
+                raise SystemExit("%s 未按频次降序：%s" % (cat_title, items[i]["phrase"]))
+        normalized = []
+        for p in items:
+            phrase = tidy(p["phrase"])
+            meaning = tidy(p["meaning"])
+            add_phrase(phrase, meaning)
+            hint = tidy(p.get("hint") or "")
+            normalized.append({"phrase": phrase, "meaning": meaning, "freq": p["freq"], "hint": hint})
+        make_unit(cat_key, cat_title, normalized, cat_title)
+
+    # 第五部分：形近易混里主表没收的短语单独成补充单元
+    extras = []
+    for group in read_json(confusable_path):
+        gtitle = tidy(group.get("title", ""))
+        gsub = tidy(group.get("sub", ""))
+        for item in group.get("items", []):
+            phrase = tidy(item["phrase"])
+            if phrase.lower() in seen:
+                continue
+            meaning = tidy(item["meaning"])
+            hint = ("同组对比 · %s：%s" % (gtitle, gsub)) if gsub else ("同组对比 · %s" % gtitle)
+            extras.append({"phrase": phrase, "meaning": meaning, "freq": int(item["freq"]), "hint": hint})
+            seen.add(phrase.lower())
+    if len(extras) != FREQ_PHRASE_EXTRA_COUNT:
+        raise SystemExit("形近易混补充应为 %d 条，实际 %d" % (FREQ_PHRASE_EXTRA_COUNT, len(extras)))
+    make_unit(
+        "confusable", FREQ_PHRASE_EXTRA_CAT, extras, FREQ_PHRASE_EXTRA_CAT,
+        collection_title="%s · 补充 %d 条" % (FREQ_PHRASE_EXTRA_CAT, len(extras)),
+    )
+
+    expected_units = sum((count + FREQ_PHRASE_UNIT - 1) // FREQ_PHRASE_UNIT for _, _, count in FREQ_PHRASE_CATS) + 1
+    if len(collections) != expected_units or number != expected_total + len(extras):
+        raise SystemExit("phrase-freq 单元数异常：%d 单元 / %d 条" % (len(collections), number))
+    return collections, words
+
+
 def write_json(path, data):
     out_dir = os.path.dirname(os.path.abspath(path))
     if out_dir and not os.path.isdir(out_dir):
@@ -248,16 +464,13 @@ def read_json(path):
 
 def build(out_root):
     out_root = os.path.abspath(out_root)
-    catalog_path = os.path.join(out_root, "catalog.json")
     phrases_path = os.path.join(out_root, "books", "phrases-764.json")
     words_4449_path = os.path.join(out_root, "books", "words-4449.json")
+    words_freq_path = os.path.join(out_root, "books", "words-freq.json")
+    phrases_freq_path = os.path.join(out_root, "books", "phrases-freq.json")
     index_path = os.path.join(out_root, "books", "index.json")
 
-    # 1) 3500 词书：沿用原解析器，保证与既有 catalog.json 完全一致
-    build_words_3500(MD_3500, catalog_path)
-    words_3500 = read_json(catalog_path)
-
-    # 2) 真题词组书
+    # 1) 真题词组书
     collections, words = parse_phrases(MD_PHRASES)
     write_json(phrases_path, {
         "catalogIdVersion": 2,
@@ -267,7 +480,7 @@ def build(out_root):
         "words": words,
     })
 
-    # 3) 你还在背单词吗（4449 词）
+    # 2) 你还在背单词吗（4449 词）
     collections_4449, words_4449 = parse_words_4449(MD_4449)
     write_json(words_4449_path, {
         "catalogIdVersion": 2,
@@ -277,26 +490,31 @@ def build(out_root):
         "words": words_4449,
     })
 
-    # 4) 词书清单（前端唯一入口，元信息由这里统一提供）
+    # 3) 真题单词频率统计（6649 词 / 四档 57 个单元）
+    collections_wf, words_wf = parse_words_freq(WORDS_FREQ_SRC)
+    write_json(words_freq_path, {
+        "catalogIdVersion": 2,
+        "bookId": "words-freq",
+        "source": os.path.basename(WORDS_FREQ_SRC),
+        "collections": collections_wf,
+        "words": words_wf,
+    })
+
+    # 4) 真题短语频率统计（463 条 + 形近易混补充 26 条 = 489 条 / 14 个单元）
+    collections_pf, words_pf = parse_phrases_freq(PHRASES_FREQ_SRC, PHRASES_CONFUSABLE_SRC)
+    write_json(phrases_freq_path, {
+        "catalogIdVersion": 2,
+        "bookId": "phrases-freq",
+        "source": os.path.basename(PHRASES_FREQ_SRC),
+        "collections": collections_pf,
+        "words": words_pf,
+    })
+
+    # 5) 词书清单（前端唯一入口，元信息由这里统一提供；3500 词书已下架，不再列入）
     index = {
         "manifestVersion": 1,
-        "defaultBookId": "words-3500",
+        "defaultBookId": "phrases-764",
         "books": [
-            {
-                "id": "words-3500",
-                "name": "2027 专升本零基础 3500 词",
-                "shortName": "3500 词",
-                "subtitle": "从零起步的核心词汇",
-                "description": "按原书 33 组词集编排，含音标、词性与基础 / 进阶 / 高分难度分区。",
-                "dataUrl": "/data/catalog.json",
-                "wordCount": len(words_3500["words"]),
-                "collectionCount": len(words_3500["collections"]),
-                "hasSections": True,
-                "spellingEnabled": True,
-                "categoryLabel": "全部词性",
-                "accent": "pink",
-                "order": 1,
-            },
             {
                 "id": "phrases-764",
                 "name": "专升本真题核心词组",
@@ -310,7 +528,7 @@ def build(out_root):
                 "spellingEnabled": False,
                 "categoryLabel": "全部分类",
                 "accent": "gold",
-                "order": 2,
+                "order": 1,
             },
             {
                 "id": "words-4449",
@@ -325,7 +543,39 @@ def build(out_root):
                 "spellingEnabled": True,
                 "categoryLabel": "全部词性",
                 "accent": "pink",
+                "order": 2,
+            },
+            {
+                "id": "words-freq",
+                "name": "真题单词频率统计",
+                "shortName": "真题词频",
+                "subtitle": "25 省真题 · 按频次四档",
+                "description": "25 省历年真题统计的 6,649 个单词，按高频 / 中频 / 低频 / 超纲四档、每 120 词一组编排；按真题出现频次从高到低排列，带核心释义。",
+                "dataUrl": "/data/books/words-freq.json",
+                "wordCount": len(words_wf),
+                "collectionCount": len(collections_wf),
+                "hasSections": True,
+                "spellingEnabled": True,
+                "categoryLabel": "全部词性",
+                "accent": "pink",
                 "order": 3,
+                "startFromFirst": True,
+            },
+            {
+                "id": "phrases-freq",
+                "name": "真题短语频率统计",
+                "shortName": "短语词频",
+                "subtitle": "25 省真题 · 按类按频次",
+                "description": "25 省历年真题里的 463 条高频短语，按动词 / 介词连词 / 形容词 / 固定搭配四类、每 40 条一组编排；另补 26 条形近易混对照，共 489 条，带真题频次与用法提示。",
+                "dataUrl": "/data/books/phrases-freq.json",
+                "wordCount": len(words_pf),
+                "collectionCount": len(collections_pf),
+                "hasSections": False,
+                "spellingEnabled": False,
+                "categoryLabel": "全部分类",
+                "accent": "gold",
+                "order": 4,
+                "startFromFirst": True,
             },
         ],
     }
@@ -339,6 +589,14 @@ def build(out_root):
     for w in words_4449:
         cats_4449[w["category"]] = cats_4449.get(w["category"], 0) + 1
     print("words-4449: pages=%d words=%d categories=%s" % (len(collections_4449), len(words_4449), sorted(cats_4449.items(), key=lambda kv: -kv[1])))
+    cats_wf = {}
+    for w in words_wf:
+        cats_wf[w["category"]] = cats_wf.get(w["category"], 0) + 1
+    print("words-freq: units=%d words=%d categories=%s" % (len(collections_wf), len(words_wf), sorted(cats_wf.items(), key=lambda kv: -kv[1])))
+    cats_pf = {}
+    for w in words_pf:
+        cats_pf[w["category"]] = cats_pf.get(w["category"], 0) + 1
+    print("phrases-freq: units=%d words=%d categories=%s" % (len(collections_pf), len(words_pf), sorted(cats_pf.items(), key=lambda kv: -kv[1])))
     print("manifest: %s" % ", ".join("%s(%d)" % (b["id"], b["wordCount"]) for b in index["books"]))
     print("output: %s" % out_root)
 

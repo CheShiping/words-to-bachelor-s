@@ -1,0 +1,834 @@
+[
+ {
+  "title": "break 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "break down",
+    "freq": 35,
+    "meaning": "出故障"
+   },
+   {
+    "phrase": "break up",
+    "freq": 20,
+    "meaning": "解散、放假"
+   },
+   {
+    "phrase": "break out",
+    "freq": 38,
+    "meaning": "爆发"
+   },
+   {
+    "phrase": "break away",
+    "freq": 10,
+    "meaning": "挣脱"
+   }
+  ]
+ },
+ {
+  "title": "bring 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "bring up",
+    "freq": 24,
+    "meaning": "抚养、提出"
+   },
+   {
+    "phrase": "bring about",
+    "freq": 24,
+    "meaning": "引起"
+   },
+   {
+    "phrase": "bring out",
+    "freq": 4,
+    "meaning": "出版"
+   },
+   {
+    "phrase": "bring off",
+    "freq": 0,
+    "meaning": "成功完成"
+   }
+  ]
+ },
+ {
+  "title": "call 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "call for",
+    "freq": 34,
+    "meaning": "需要"
+   },
+   {
+    "phrase": "call on",
+    "freq": 14,
+    "meaning": "拜访、号召"
+   },
+   {
+    "phrase": "call off",
+    "freq": 9,
+    "meaning": "取消"
+   },
+   {
+    "phrase": "call forth",
+    "freq": 0,
+    "meaning": "唤起"
+   }
+  ]
+ },
+ {
+  "title": "come 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "come off",
+    "freq": 6,
+    "meaning": "举行、成功"
+   },
+   {
+    "phrase": "come out",
+    "freq": 43,
+    "meaning": "出版"
+   },
+   {
+    "phrase": "come up",
+    "freq": 80,
+    "meaning": "被提出"
+   },
+   {
+    "phrase": "come about",
+    "freq": 3,
+    "meaning": "发生"
+   }
+  ]
+ },
+ {
+  "title": "cut 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "cut down",
+    "freq": 38,
+    "meaning": "削减"
+   },
+   {
+    "phrase": "cut off",
+    "freq": 17,
+    "meaning": "切断"
+   },
+   {
+    "phrase": "cut in",
+    "freq": 6,
+    "meaning": "插话"
+   },
+   {
+    "phrase": "cut out",
+    "freq": 3,
+    "meaning": "删去"
+   }
+  ]
+ },
+ {
+  "title": "do 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "do up",
+    "freq": 1,
+    "meaning": "修缮"
+   },
+   {
+    "phrase": "do down",
+    "freq": 0,
+    "meaning": "诋毁"
+   },
+   {
+    "phrase": "do by",
+    "freq": 9,
+    "meaning": "对待"
+   },
+   {
+    "phrase": "do away with",
+    "freq": 6,
+    "meaning": "废除"
+   }
+  ]
+ },
+ {
+  "title": "give 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "give out",
+    "freq": 11,
+    "meaning": "用尽"
+   },
+   {
+    "phrase": "give off",
+    "freq": 26,
+    "meaning": "发出"
+   },
+   {
+    "phrase": "give in",
+    "freq": 25,
+    "meaning": "屈服"
+   },
+   {
+    "phrase": "give away",
+    "freq": 38,
+    "meaning": "赠送、泄露"
+   }
+  ]
+ },
+ {
+  "title": "go 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "go by",
+    "freq": 21,
+    "meaning": "依据"
+   },
+   {
+    "phrase": "go over",
+    "freq": 17,
+    "meaning": "复习"
+   },
+   {
+    "phrase": "go against",
+    "freq": 4,
+    "meaning": "违背"
+   },
+   {
+    "phrase": "go for",
+    "freq": 23,
+    "meaning": "争取"
+   }
+  ]
+ },
+ {
+  "title": "hold 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "hold back",
+    "freq": 12,
+    "meaning": "忍住"
+   },
+   {
+    "phrase": "hold up",
+    "freq": 4,
+    "meaning": "阻挡"
+   },
+   {
+    "phrase": "hold on",
+    "freq": 11,
+    "meaning": "别挂断"
+   },
+   {
+    "phrase": "hold out",
+    "freq": 2,
+    "meaning": "坚持"
+   }
+  ]
+ },
+ {
+  "title": "lay 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "lay in",
+    "freq": 0,
+    "meaning": "储备"
+   },
+   {
+    "phrase": "lay off",
+    "freq": 3,
+    "meaning": "解雇"
+   },
+   {
+    "phrase": "lay out",
+    "freq": 0,
+    "meaning": "布置"
+   },
+   {
+    "phrase": "lay down",
+    "freq": 2,
+    "meaning": "放下、制定"
+   }
+  ]
+ },
+ {
+  "title": "look 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "look into",
+    "freq": 37,
+    "meaning": "调查"
+   },
+   {
+    "phrase": "look through",
+    "freq": 11,
+    "meaning": "审阅"
+   },
+   {
+    "phrase": "look out",
+    "freq": 22,
+    "meaning": "当心"
+   },
+   {
+    "phrase": "look upon",
+    "freq": 5,
+    "meaning": "看待"
+   }
+  ]
+ },
+ {
+  "title": "make 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "make up",
+    "freq": 104,
+    "meaning": "编造"
+   },
+   {
+    "phrase": "make out",
+    "freq": 12,
+    "meaning": "辨认"
+   },
+   {
+    "phrase": "make for",
+    "freq": 18,
+    "meaning": "走向"
+   },
+   {
+    "phrase": "make over",
+    "freq": 6,
+    "meaning": "转让"
+   }
+  ]
+ },
+ {
+  "title": "put 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "put off",
+    "freq": 65,
+    "meaning": "推迟"
+   },
+   {
+    "phrase": "put out",
+    "freq": 27,
+    "meaning": "扑灭"
+   },
+   {
+    "phrase": "put up",
+    "freq": 70,
+    "meaning": "张贴"
+   },
+   {
+    "phrase": "put through",
+    "freq": 4,
+    "meaning": "接通"
+   }
+  ]
+ },
+ {
+  "title": "result 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "result in",
+    "freq": 61,
+    "meaning": "导致"
+   },
+   {
+    "phrase": "result from",
+    "freq": 33,
+    "meaning": "由……引起（方向相反）"
+   }
+  ]
+ },
+ {
+  "title": "run 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "run out",
+    "freq": 31,
+    "meaning": "用完"
+   },
+   {
+    "phrase": "run out of",
+    "freq": 20,
+    "meaning": "用完某物"
+   },
+   {
+    "phrase": "run into",
+    "freq": 25,
+    "meaning": "遭遇"
+   },
+   {
+    "phrase": "run across",
+    "freq": 3,
+    "meaning": "偶遇"
+   }
+  ]
+ },
+ {
+  "title": "set 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "set out",
+    "freq": 14,
+    "meaning": "着手（to do）"
+   },
+   {
+    "phrase": "set about",
+    "freq": 4,
+    "meaning": "着手（doing）"
+   },
+   {
+    "phrase": "set off",
+    "freq": 27,
+    "meaning": "出发"
+   },
+   {
+    "phrase": "set up",
+    "freq": 103,
+    "meaning": "建立"
+   }
+  ]
+ },
+ {
+  "title": "take 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "take over",
+    "freq": 50,
+    "meaning": "接管"
+   },
+   {
+    "phrase": "take up",
+    "freq": 78,
+    "meaning": "从事、占用"
+   },
+   {
+    "phrase": "take in",
+    "freq": 41,
+    "meaning": "收留、理解"
+   },
+   {
+    "phrase": "take for",
+    "freq": 6,
+    "meaning": "误认为"
+   }
+  ]
+ },
+ {
+  "title": "turn 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "turn down",
+    "freq": 61,
+    "meaning": "拒绝"
+   },
+   {
+    "phrase": "turn up",
+    "freq": 51,
+    "meaning": "出现"
+   },
+   {
+    "phrase": "turn out",
+    "freq": 69,
+    "meaning": "结果是"
+   },
+   {
+    "phrase": "turn over",
+    "freq": 30,
+    "meaning": "移交"
+   }
+  ]
+ },
+ {
+  "title": "worn 相关短语",
+  "sub": "同一动词 + 不同介词/副词",
+  "items": [
+   {
+    "phrase": "worn out",
+    "freq": 16,
+    "meaning": "穿破的"
+   },
+   {
+    "phrase": "wearing out",
+    "freq": 16,
+    "meaning": "正磨损"
+   },
+   {
+    "phrase": "worn off",
+    "freq": 0,
+    "meaning": "已消退"
+   },
+   {
+    "phrase": "wearing off",
+    "freq": 0,
+    "meaning": "正消退"
+   }
+  ]
+ },
+ {
+  "title": "in the way / on the way / in a way / by the way",
+  "sub": "同一个 way，介词不同意思完全不同",
+  "items": [
+   {
+    "phrase": "in the way",
+    "freq": 27,
+    "meaning": "挡道，妨碍"
+   },
+   {
+    "phrase": "on the way",
+    "freq": 20,
+    "meaning": "在途中；即将到来"
+   },
+   {
+    "phrase": "in a way",
+    "freq": 7,
+    "meaning": "在某种程度上"
+   },
+   {
+    "phrase": "by the way",
+    "freq": 18,
+    "meaning": "顺便说一句"
+   }
+  ]
+ },
+ {
+  "title": "in time / on time / at times",
+  "sub": "time 的三个高频介词短语",
+  "items": [
+   {
+    "phrase": "in time",
+    "freq": 44,
+    "meaning": "及时；最终"
+   },
+   {
+    "phrase": "on time",
+    "freq": 60,
+    "meaning": "按时，准时"
+   },
+   {
+    "phrase": "at times",
+    "freq": 6,
+    "meaning": "有时，间或"
+   }
+  ]
+ },
+ {
+  "title": "in front of / in the front of",
+  "sub": "有无 the，位置在外部还是内部",
+  "items": [
+   {
+    "phrase": "in front of",
+    "freq": 42,
+    "meaning": "在……前面（外部）"
+   },
+   {
+    "phrase": "in the front of",
+    "freq": 3,
+    "meaning": "在……前部（内部）"
+   }
+  ]
+ },
+ {
+  "title": "a number of / the number of",
+  "sub": "有无 the，意思和主谓一致都不同",
+  "items": [
+   {
+    "phrase": "a number of",
+    "freq": 57,
+    "meaning": "许多（+复数名词，谓语用复数）"
+   },
+   {
+    "phrase": "the number of",
+    "freq": 120,
+    "meaning": "……的数量（谓语用单数）"
+   }
+  ]
+ },
+ {
+  "title": "used to / be used to / be used to do",
+  "sub": "use 的三个易混结构",
+  "items": [
+   {
+    "phrase": "used to",
+    "freq": 313,
+    "meaning": "过去常常（+动词原形）"
+   },
+   {
+    "phrase": "be used to",
+    "freq": 111,
+    "meaning": "习惯于（to 是介词，+doing）"
+   },
+   {
+    "phrase": "be used to do",
+    "freq": 13,
+    "meaning": "被用来做某事"
+   }
+  ]
+ },
+ {
+  "title": "take place / take the place of",
+  "sub": "take place 发生；take the place of 代替",
+  "items": [
+   {
+    "phrase": "take place",
+    "freq": 70,
+    "meaning": "发生；举行"
+   },
+   {
+    "phrase": "take the place of",
+    "freq": 13,
+    "meaning": "代替，取代"
+   }
+  ]
+ },
+ {
+  "title": "in addition / in addition to",
+  "sub": "副词 vs 介词短语",
+  "items": [
+   {
+    "phrase": "in addition",
+    "freq": 72,
+    "meaning": "此外，另外"
+   },
+   {
+    "phrase": "in addition to",
+    "freq": 31,
+    "meaning": "除……之外（还有）"
+   }
+  ]
+ },
+ {
+  "title": "in case of / in the case of / in that case",
+  "sub": "case 的三个固定表达",
+  "items": [
+   {
+    "phrase": "in case of",
+    "freq": 38,
+    "meaning": "万一；以防"
+   },
+   {
+    "phrase": "in the case of",
+    "freq": 6,
+    "meaning": "就……而言，至于"
+   },
+   {
+    "phrase": "in that case",
+    "freq": 3,
+    "meaning": "那样的话"
+   }
+  ]
+ },
+ {
+  "title": "as a result / as a result of",
+  "sub": "有无 of，词性和用法不同",
+  "items": [
+   {
+    "phrase": "as a result",
+    "freq": 38,
+    "meaning": "结果，因此"
+   },
+   {
+    "phrase": "as a result of",
+    "freq": 15,
+    "meaning": "由于，作为……的结果"
+   }
+  ]
+ },
+ {
+  "title": "for good / for all / for sure",
+  "sub": "for 开头的三个高频短语",
+  "items": [
+   {
+    "phrase": "for good",
+    "freq": 30,
+    "meaning": "永久地"
+   },
+   {
+    "phrase": "for all",
+    "freq": 23,
+    "meaning": "尽管，虽然"
+   },
+   {
+    "phrase": "for sure",
+    "freq": 8,
+    "meaning": "肯定地，确切地"
+   }
+  ]
+ },
+ {
+  "title": "in charge of / in the charge of",
+  "sub": "有无 the，主体和宾语对调",
+  "items": [
+   {
+    "phrase": "in charge of",
+    "freq": 19,
+    "meaning": "负责，主管"
+   },
+   {
+    "phrase": "in the charge of",
+    "freq": 7,
+    "meaning": "由……负责，由……照管"
+   }
+  ]
+ },
+ {
+  "title": "come about / come across / come up / come up with",
+  "sub": "come 的高频搭配辨析",
+  "items": [
+   {
+    "phrase": "come about",
+    "freq": 3,
+    "meaning": "发生，产生"
+   },
+   {
+    "phrase": "come across",
+    "freq": 28,
+    "meaning": "偶然遇见；被理解"
+   },
+   {
+    "phrase": "come up",
+    "freq": 80,
+    "meaning": "被提出；走近；发生"
+   },
+   {
+    "phrase": "come up with",
+    "freq": 56,
+    "meaning": "想出，提出"
+   }
+  ]
+ },
+ {
+  "title": "get over / get through / get through to",
+  "sub": "get 的三个易混搭配",
+  "items": [
+   {
+    "phrase": "get over",
+    "freq": 13,
+    "meaning": "克服；从（疾病、震惊中）恢复"
+   },
+   {
+    "phrase": "get through",
+    "freq": 38,
+    "meaning": "度过；接通（电话）；通过（考试）"
+   },
+   {
+    "phrase": "get through to",
+    "freq": 1,
+    "meaning": "与……接通电话；让……理解"
+   }
+  ]
+ },
+ {
+  "title": "look forward to / look up to / look down upon",
+  "sub": "look 的三个“态度”短语",
+  "items": [
+   {
+    "phrase": "look forward to",
+    "freq": 116,
+    "meaning": "盼望，期待"
+   },
+   {
+    "phrase": "look up to",
+    "freq": 5,
+    "meaning": "尊敬，敬仰"
+   },
+   {
+    "phrase": "look down upon",
+    "freq": 12,
+    "meaning": "看不起，轻视"
+   }
+  ]
+ },
+ {
+  "title": "put on / put off / put up / put up with",
+  "sub": "put 的高频搭配辨析",
+  "items": [
+   {
+    "phrase": "put on",
+    "freq": 74,
+    "meaning": "穿上；上演；增加（体重）"
+   },
+   {
+    "phrase": "put off",
+    "freq": 65,
+    "meaning": "推迟；使反感"
+   },
+   {
+    "phrase": "put up",
+    "freq": 70,
+    "meaning": "张贴；搭建；提高；留宿"
+   },
+   {
+    "phrase": "put up with",
+    "freq": 29,
+    "meaning": "忍受，容忍"
+   }
+  ]
+ },
+ {
+  "title": "at the end / in the end",
+  "sub": "at the end (of) 在……末尾；in the end 最后",
+  "items": [
+   {
+    "phrase": "at the end",
+    "freq": 19,
+    "meaning": "在……尽头/末尾"
+   },
+   {
+    "phrase": "in the end",
+    "freq": 24,
+    "meaning": "最后，终于"
+   }
+  ]
+ },
+ {
+  "title": "be made of / be made from",
+  "sub": "看得出原材料用 of，看不出用 from",
+  "items": [
+   {
+    "phrase": "be made of",
+    "freq": 6,
+    "meaning": "由……制成（看得出原料）"
+   },
+   {
+    "phrase": "be made from",
+    "freq": 3,
+    "meaning": "由……制成（看不出原料）"
+   }
+  ]
+ },
+ {
+  "title": "in place of / instead of",
+  "sub": "“代替”的两个高频说法",
+  "items": [
+   {
+    "phrase": "in place of",
+    "freq": 11,
+    "meaning": "代替（介词短语）"
+   },
+   {
+    "phrase": "instead of",
+    "freq": 162,
+    "meaning": "代替，而不是（介词短语）"
+   }
+  ]
+ }
+]

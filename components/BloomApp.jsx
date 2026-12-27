@@ -36,25 +36,72 @@ const PAGES = [
 ];
 const STATUS_LABEL = { new: "未学", learning: "学习中", review: "待复习", mastered: "已掌握" };
 
-/* 词书清单加载失败时的兜底：至少保证 3500 词书可用，不让整站白屏。
-   清单正常时完全以 public/data/books/index.json 为准。 */
+/* 词书清单加载失败时的兜底：保证已上架的四本词书仍可用，不让整站白屏。
+   清单正常时完全以 public/data/books/index.json 为准（3500 词书已下架）。 */
 const FALLBACK_BOOKS = {
-  defaultBookId: "words-3500",
+  defaultBookId: "phrases-764",
   books: [
     {
-      id: "words-3500",
-      name: "2027 专升本零基础 3500 词",
-      shortName: "3500 词",
-      subtitle: "从零起步的核心词汇",
-      description: "按原书 33 组词集编排，含音标、词性与基础/进阶/高分难度分区。",
-      dataUrl: "/data/catalog.json",
-      wordCount: 3289,
-      collectionCount: 33,
+      id: "phrases-764",
+      name: "专升本真题核心词组",
+      shortName: "真题词组",
+      subtitle: "历年真题高频搭配",
+      description: "764 个真题词组，按原书 39 页分节；每条配英文例句与中文译文，边读边记。",
+      dataUrl: "/data/books/phrases-764.json",
+      wordCount: 764,
+      collectionCount: 39,
+      hasSections: false,
+      spellingEnabled: false,
+      categoryLabel: "全部分类",
+      accent: "gold",
+      order: 1,
+    },
+    {
+      id: "words-4449",
+      name: "2027 专升本英语 你还在背单词吗",
+      shortName: "4449 词",
+      subtitle: "分组默写的高频词",
+      description: "4449 个高频词按每 200 词一组分为 23 组；含词性与多条释义，边听边默写。",
+      dataUrl: "/data/books/words-4449.json",
+      wordCount: 4449,
+      collectionCount: 23,
+      hasSections: false,
+      spellingEnabled: true,
+      categoryLabel: "全部词性",
+      accent: "pink",
+      order: 2,
+    },
+    {
+      id: "words-freq",
+      name: "真题单词频率统计",
+      shortName: "真题词频",
+      subtitle: "25 省真题 · 按频次四档",
+      description: "25 省历年真题统计的 6,649 个单词，按高频 / 中频 / 低频 / 超纲四档、每 120 词一组编排；按真题出现频次从高到低排列，带核心释义。",
+      dataUrl: "/data/books/words-freq.json",
+      wordCount: 6649,
+      collectionCount: 57,
       hasSections: true,
       spellingEnabled: true,
       categoryLabel: "全部词性",
       accent: "pink",
-      order: 1,
+      order: 3,
+      startFromFirst: true,
+    },
+    {
+      id: "phrases-freq",
+      name: "真题短语频率统计",
+      shortName: "短语词频",
+      subtitle: "25 省真题 · 按类按频次",
+      description: "25 省历年真题里的 463 条高频短语，按动词 / 介词连词 / 形容词 / 固定搭配四类、每 40 条一组编排；另补 26 条形近易混对照，共 489 条，带真题频次与用法提示。",
+      dataUrl: "/data/books/phrases-freq.json",
+      wordCount: 489,
+      collectionCount: 14,
+      hasSections: false,
+      spellingEnabled: false,
+      categoryLabel: "全部分类",
+      accent: "gold",
+      order: 4,
+      startFromFirst: true,
     },
   ],
 };
@@ -1134,10 +1181,11 @@ export default function BloomApp() {
   );
 
   /* ---- 学习最新词集 / 随机 / 继续 ---- */
-  const latestCollection = useMemo(
-    () => (catalog ? [...catalog.collections].filter((c) => c.wordCount > 0).sort((a, b) => b.sortOrder - a.sortOrder)[0] : null),
-    [catalog],
-  );
+  const latestCollection = useMemo(() => {
+    if (!catalog) return null;
+    const list = [...catalog.collections].filter((c) => c.wordCount > 0).sort((a, b) => a.sortOrder - b.sortOrder);
+    return catalog.meta?.startFromFirst ? list[0] || null : list[list.length - 1] || null;
+  }, [catalog]);
   const startLatest = useCallback(() => {
     if (!latestCollection) return;
     patchUser((prev) => ({ ...prev, studyCollectionId: latestCollection.id }));
@@ -1546,7 +1594,8 @@ function HomePage({ app }) {
   const dialR = 56;
   const dialC = 2 * Math.PI * dialR;
   const dialRatio = pomo.running ? pomoRemaining / (pomo.duration * 60) : pomo.duration / 90;
-  const sections = ["基础词", "进阶词", "高分词"];
+  const startFromFirst = app.bookMeta?.startFromFirst === true;
+  const sections = [...new Set(app.catalog.collections.map((c) => c.section).filter(Boolean))];
   const sectionProgress = sections.map((section) => {
     const list = app.allWords.filter((w) => w.section === section);
     const learned = list.filter((w) => w.status !== "new").length;
@@ -1623,7 +1672,7 @@ function HomePage({ app }) {
       </div>
       <div className="home-actions">
         <button className="pill primary" onClick={startLatest}>
-          学习最新词集
+          {startFromFirst ? "从推荐词集开始" : "学习最新词集"}
         </button>
         <button className="pill" onClick={startRandom}>
           跨词集随机学习
@@ -1688,10 +1737,16 @@ function HomePage({ app }) {
           </div>
         </div>
         <div className="journal-card glass">
-          <div className="kicker">Group {String(app.catalog.collections.length).padStart(2, "0")} / {String(app.catalog.collections.length).padStart(2, "0")} · 最新词集</div>
+          <div className="kicker">
+            {startFromFirst
+              ? "Start Here · 推荐先学"
+              : `Group ${String(app.catalog.collections.length).padStart(2, "0")} / ${String(app.catalog.collections.length).padStart(2, "0")} · 最新词集`}
+          </div>
           <h3 className="latest-title">{latestCollection?.title || "—"}</h3>
           <p className="muted">
-            最新一期词集，共 {latestCollection?.wordCount || 0} 个单词。A word visited today returns tomorrow.
+            {startFromFirst
+              ? `按真题频次编排的第一组，共 ${latestCollection?.wordCount || 0} 个词条。A word visited today returns tomorrow.`
+              : `最新一期词集，共 ${latestCollection?.wordCount || 0} 个单词。A word visited today returns tomorrow.`}
           </p>
           <div className="card-actions">
             <button className="pill primary" onClick={startLatest}>
@@ -1820,6 +1875,7 @@ function LibraryPage({ app }) {
                 <div className="badges">
                   <span className="badge">{w.category}</span>
                   <span className="badge collection">{w.collectionTitle}</span>
+                  {w.freq != null ? <span className="badge num">真题 {w.freq} 次</span> : null}
                   <span className="badge num">#{w.number}</span>
                   <span className={`badge s-${w.status}`}>{STATUS_LABEL[w.status]}</span>
                 </div>
@@ -1913,6 +1969,7 @@ function StudyPage({ app, studyCardRef, moveRef }) {
           <div className="study-card glass swipe-target" key={word.id}>
             <div className="badges">
               <span className="badge">{word.category}</span>
+              {word.freq != null ? <span className="badge num">真题 {word.freq} 次</span> : null}
               <span className="badge num">#{word.number}</span>
             </div>
             <h2 className="study-word">{word.word}</h2>
@@ -1922,6 +1979,11 @@ function StudyPage({ app, studyCardRef, moveRef }) {
               <div className="example-block">
                 <p className="example-en">{word.exampleEn}</p>
                 <p className="example-zh">{word.exampleZh}</p>
+              </div>
+            ) : null}
+            {word.hint ? (
+              <div className="example-block hint-block">
+                <p className="example-zh">提示：{word.hint}</p>
               </div>
             ) : null}
             <div className="study-actions">
@@ -2030,6 +2092,7 @@ function FlashPage({ app, flashSceneRef, flashWord, flashPool, moveRef }) {
                 <div className="face front glass">
                   <div className="badges">
                     <span className="badge">{flashWord.category}</span>
+                    {flashWord.freq != null ? <span className="badge num">真题 {flashWord.freq} 次</span> : null}
                     <span className="badge num">#{flashWord.number}</span>
                   </div>
                   <h2 className="flip-word">{flashWord.word}</h2>
@@ -2044,6 +2107,11 @@ function FlashPage({ app, flashSceneRef, flashWord, flashPool, moveRef }) {
                     <div className="example-block compact">
                       <p className="example-en">{flashWord.exampleEn}</p>
                       <p className="example-zh">{flashWord.exampleZh}</p>
+                    </div>
+                  ) : null}
+                  {flashWord.hint ? (
+                    <div className="example-block compact hint-block">
+                      <p className="example-zh">提示：{flashWord.hint}</p>
                     </div>
                   ) : null}
                 </div>
@@ -2274,6 +2342,7 @@ function FavoritesPage({ app }) {
                 <div className="badges">
                   <span className="badge">{w.category}</span>
                   <span className="badge collection">{w.collectionTitle}</span>
+                  {w.freq != null ? <span className="badge num">真题 {w.freq} 次</span> : null}
                   <span className="badge num">#{w.number}</span>
                   <span className={`badge s-${w.status}`}>{STATUS_LABEL[w.status]}</span>
                 </div>

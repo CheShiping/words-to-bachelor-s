@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="heroTitle heroDesc">
-  <title id="heroTitle">词间日和 · Words in Bloom — 专升本 3500 词学习应用</title>
-  <desc id="heroDesc">左侧是项目名与线上地址，右侧是三张真实单词卡片（memory /ˈmeməri/ n. 回忆、characteristic /ˌkærəktəˈrɪstɪk/ a. 典型的、progress 第 15 组），背景为暖粉和风底色与樱花瓣。</desc>
+  <title id="heroTitle">词间日和 · Words in Bloom — 专升本真题词书学习应用</title>
+  <desc id="heroDesc">左侧是项目名与线上地址，右侧是三张单词卡片（memory、characteristic、progress），背景为暖粉和风底色与樱花瓣。</desc>
 
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
@@ -53,7 +53,7 @@
 
     <!-- 左侧：项目身份 -->
     <g id="identity">
-      <text x="76" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="20" letter-spacing="3.4" fill="#b56f82">专升本 3500 词 · 纯静态</text>
+      <text x="76" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="20" letter-spacing="3.4" fill="#b56f82">专升本真题词书 · 纯静态</text>
       <text x="74" y="182" font-family="Georgia, 'Songti SC', 'Noto Serif SC', serif" font-size="62" font-weight="600" letter-spacing="2" fill="#3a3134">词间日和</text>
       <text x="76" y="222" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="26" letter-spacing="7" fill="#9d8289">WORDS IN BLOOM</text>
       <text x="76" y="266" font-family="Georgia, 'Songti SC', serif" font-size="21" fill="#6b5d61">背单词，也可以是一件安静的事。</text>
@@ -89,6 +89,6 @@
     </g>
 
     <!-- 底部元信息 -->
-    <text x="1124" y="352" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="18" letter-spacing="1" fill="#a6979a" text-anchor="end">3,289 词 · 33 组 · Next.js 15 · 明暗双主题</text>
+    <text x="1124" y="352" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="18" letter-spacing="1" fill="#a6979a" text-anchor="end">12,351 条 · 4 本词书 · Next.js 15 · 明暗双主题</text>
   </g>
 </svg>

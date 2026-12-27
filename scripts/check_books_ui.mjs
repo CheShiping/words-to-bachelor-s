@@ -1,4 +1,4 @@
-/* 浏览器回归：多词书弹框 / 切换 / 记忆 / 例句 / 组件一致性 / 移动端（三词书，61 项断言）。
+/* 浏览器回归：多词书弹框 / 切换 / 记忆 / 例句 / 频次与提示 / 组件一致性 / 移动端（四词书，102 项断言；3500 已下架）。
    依赖：本机 Chrome；先 `npm run build`，再启动 `python -m http.server 8773 --directory out`。
    用法：node scripts/check_books_ui.mjs  —— 截图输出到 shots/book-picker/（已被 .gitignore 忽略） */
 import { spawn } from "node:child_process";
@@ -83,20 +83,22 @@ const go = async (page) => {
 };
 const stored = () => ev(`JSON.parse(localStorage.getItem("wordsInBloomData") || "{}")`);
 
-/* ---- 1. 首访：强制选书弹框 ---- */
+/* ---- 1. 首访：强制选书弹框（四本书，3500 已下架） ---- */
 await send("Page.navigate", { url: BASE });
 await waitFor(`!!document.querySelector(".book-picker-modal.show")`);
 await sleep(400);
 check("首访自动弹出选书弹框", await ev(`!!document.querySelector(".book-picker-modal.show")`));
-check("弹框列出三本词书", (await ev(`document.querySelectorAll(".book-card").length`)) === 3);
+check("弹框列出四本词书", (await ev(`document.querySelectorAll(".book-card").length`)) === 4);
+check("弹框不再出现 3500 词书", await ev(`![...document.querySelectorAll(".book-card")].some(c => c.textContent.includes("3500"))`));
 check("标题为「选择今天要读的词书」", (await ev(`document.getElementById("bookPickerTitle")?.textContent`)) === "选择今天要读的词书");
 check("首访不可关闭（无返回按钮）", await ev(`!document.querySelector(".book-picker-foot")`));
-check("弹框显示词数与进度条", await ev(`document.querySelectorAll(".book-card .path-bar").length === 3`));
-check("书卡片沿用文本块玻璃样式", await ev(`document.querySelectorAll(".book-card.journal-card").length === 3`));
+check("弹框显示词数与进度条", await ev(`document.querySelectorAll(".book-card .path-bar").length === 4`));
+check("书卡片沿用文本块玻璃样式", await ev(`document.querySelectorAll(".book-card.journal-card").length === 4`));
 check("书卡片无突兀纯色左边框", await ev(`(() => { const s = getComputedStyle(document.querySelector(".book-card")); return s.borderLeftWidth === s.borderTopWidth && s.borderLeftColor === s.borderTopColor; })()`));
 check("CTA 按钮为纯色（无渐变）", await ev(`!getComputedStyle(document.querySelector(".book-card-cta")).backgroundImage.includes("gradient")`));
 check("顶栏导航标签保持单行", await ev(`[...document.querySelectorAll("#topNav em")].every(e => e.getClientRects().length === 1)`));
 check("顶栏内容未横向溢出", await ev(`(() => { const t = document.querySelector(".topbar"); return t.scrollWidth <= t.clientWidth + 2; })()`));
+check("选书弹框首屏无需滚动即可看完四本", await ev(`(() => { const d = document.querySelector(".book-picker"); const cards = [...document.querySelectorAll(".book-card")]; return d && cards.every(c => c.getBoundingClientRect().bottom <= d.getBoundingClientRect().bottom + 1); })()`));
 await shot("01-first-visit.png");
 
 /* Esc 不应关闭首访弹框 */
@@ -109,8 +111,8 @@ check("Esc 无法关闭首访弹框", await ev(`!!document.querySelector(".book-
 const s0 = await stored();
 check("首访存储 activeBookId 为 null", s0?.activeBookId === null, JSON.stringify(s0?.activeBookId));
 
-/* ---- 2. 选择词组书 ---- */
-await ev(`document.querySelectorAll(".book-card")[1].click()`);
+/* ---- 2. 选择词组书（第 1 本） ---- */
+await ev(`document.querySelectorAll(".book-card")[0].click()`);
 await waitFor(`document.querySelector(".sync-status")?.textContent.includes("真题词组")`, 12000);
 await sleep(500);
 check("选书后弹框关闭", await ev(`!document.querySelector(".book-picker-modal.show")`));
@@ -161,38 +163,24 @@ await sleep(400);
 check("刷新后不再弹选书框", await ev(`!document.querySelector(".book-picker-modal")`));
 check("刷新后仍在同一本词书", (await ev(`document.querySelector(".book-switch-name")?.textContent`)) === "真题词组");
 
-/* ---- 5. 顶栏切换 + 进度隔离 ---- */
+/* ---- 5. 顶栏切换 + 进度隔离：切到 4449 词书 ---- */
 await ev(`document.querySelector(".book-switch-btn").click()`);
 await sleep(400);
 check("顶栏可重开切换弹框", await ev(`!!document.querySelector(".book-picker-modal.show")`));
 check("切换弹框有返回按钮", await ev(`!!document.querySelector(".book-picker-foot")`));
-check("当前词书标「正在使用」", await ev(`document.querySelectorAll(".book-card")[1]?.classList.contains("active") && !!document.querySelectorAll(".book-card")[1].querySelector(".book-current")`));
-check("进度条显示已学数量", await ev(`/已学 [1-9]/.test(document.querySelectorAll(".book-card")[1]?.textContent || "")`));
+check("当前词书标「正在使用」", await ev(`document.querySelectorAll(".book-card")[0]?.classList.contains("active") && !!document.querySelectorAll(".book-card")[0].querySelector(".book-current")`));
+check("进度条显示已学数量", await ev(`/已学 [1-9]/.test(document.querySelectorAll(".book-card")[0]?.textContent || "")`));
 await shot("05-switch-dialog.png");
 
-await ev(`document.querySelectorAll(".book-card")[0].click()`);
-await waitFor(`document.querySelector(".sync-status")?.textContent.includes("3500 词")`, 12000);
-await sleep(400);
-const s3 = await stored();
-check("切回 3500 词书", s3?.activeBookId === "words-3500");
-check("词组书进度仍独立保留", Object.keys(s3?.books?.["phrases-764"]?.words || {}).length > 0);
-await go("quiz");
-check("3500 书恢复拼写题", (await ev(`document.querySelector(".quiz-setup .hint")?.textContent`))?.includes("拼写混合"));
-await go("home");
-check("3500 书恢复「长期学习路径」", await ev(`[...document.querySelectorAll(".journal-card h3")].some(h => h.textContent.includes("长期学习路径"))`));
-
-/* ---- 5.5 第三本词书：你还在背单词吗（4449 词） ---- */
-await ev(`document.querySelector(".book-switch-btn").click()`);
-await sleep(400);
-check("切换弹框列出第三本书", await ev(`!!document.querySelectorAll(".book-card")[2]?.textContent.includes("4449")`));
-await ev(`document.querySelectorAll(".book-card")[2].click()`);
+await ev(`document.querySelectorAll(".book-card")[1].click()`);
 await waitFor(`document.querySelector(".sync-status")?.textContent.includes("4449 词")`, 12000);
 await sleep(500);
 check("切换到 4449 词书", (await ev(`document.querySelector(".book-switch-name")?.textContent`)) === "4449 词");
-const s5 = await stored();
-check("localStorage 记住 4449 词书", s5?.activeBookId === "words-4449", String(s5?.activeBookId));
+const s3 = await stored();
+check("localStorage 记住 4449 词书", s3?.activeBookId === "words-4449", String(s3?.activeBookId));
 check("切书软重启回首页", await ev(`document.body.dataset.page === "home"`));
-check("词组书进度仍独立保留", Object.keys(s5?.books?.["phrases-764"]?.words || {}).length > 0);
+check("词组书进度仍独立保留", Object.keys(s3?.books?.["phrases-764"]?.words || {}).length > 0);
+check("4449 词书隐藏「长期学习路径」模块", await ev(`![...document.querySelectorAll(".journal-card h3")].some(h => h.textContent.includes("长期学习路径"))`));
 
 await go("library");
 const count4449 = await ev(`document.querySelector(".count")?.textContent`);
@@ -201,6 +189,7 @@ check("4449 词书分类标签为「全部词性」", await ev(`document.querySe
 check("分类项含词性派生值", await ev(`[...document.querySelectorAll('select[aria-label="按分类筛选"] option')].some(o => o.textContent === "名词")`));
 check("释义无残留兼容字符", await ev(`![...document.querySelectorAll(".word-card .meaning")].some(e => /[\\u2E80-\\u2FFF]/.test(e.textContent))`));
 check("释义无残留 <br> 字面量", await ev(`![...document.querySelectorAll(".word-card .meaning")].some(e => e.textContent.includes("<br>"))`));
+check("4449 词书词卡不显示真题频次", await ev(`!document.querySelector(".word-card .badges")?.textContent.includes("真题")`));
 await shot("05b-4449-library.png");
 
 await go("study");
@@ -220,10 +209,112 @@ await go("quiz");
 const hint4449 = await ev(`document.querySelector(".quiz-setup .hint")?.textContent`);
 check("4449 词书恢复拼写题", hint4449?.includes("拼写混合"), hint4449?.slice(0, 60));
 
-await go("home");
-check("4449 词书隐藏「长期学习路径」模块", await ev(`![...document.querySelectorAll(".journal-card h3")].some(h => h.textContent.includes("长期学习路径"))`));
+/* ---- 5.6 第三本词书：真题单词频率统计（6649 词 / 4 档 57 组） ---- */
+await ev(`document.querySelector(".book-switch-btn").click()`);
+await sleep(400);
+check("切换弹框列出第三本书", await ev(`document.querySelectorAll(".book-card")[2]?.textContent.includes("真题单词频率统计")`));
+const card3Text = await ev(`document.querySelectorAll(".book-card")[2]?.textContent`);
+check("第三本书卡显示 6649 条 / 57 个词集", card3Text?.includes("6649 条") && card3Text?.includes("57 个词集"), card3Text?.replace(/\s+/g, " ").slice(0, 120));
+await ev(`document.querySelectorAll(".book-card")[2].click()`);
+await waitFor(`document.querySelector(".sync-status")?.textContent.includes("真题词频")`, 12000);
+await sleep(500);
+check("切换到真题词频书", (await ev(`document.querySelector(".book-switch-name")?.textContent`)) === "真题词频");
+const s7 = await stored();
+check("localStorage 记住真题词频书", s7?.activeBookId === "words-freq", String(s7?.activeBookId));
+check("切书软重启回首页（词频书）", await ev(`document.body.dataset.page === "home"`));
+const pathSections = await ev(`JSON.stringify([...document.querySelectorAll(".path-item span")].map(e => e.textContent))`);
+check("词频单词书显示四档学习路径", pathSections === JSON.stringify(["高频词", "中频词", "低频词", "超纲词"]), pathSections);
+check("首页主按钮从推荐词集开始", (await ev(`document.querySelector(".home-actions .pill.primary")?.textContent`)) === "从推荐词集开始");
+check("首页推荐词集为高频第一组", (await ev(`document.querySelector(".latest-title")?.textContent`)) === "高频词 · 第 1–120 词");
+await shot("05d-words-freq-home.png");
 
-/* ---- 6. v2 旧进度迁移（真实浏览器） ---- */
+await go("library");
+const countWF = await ev(`document.querySelector(".count")?.textContent`);
+check("词典库显示 57 组词集 / 6649 条", countWF?.includes("57 组词集") && countWF?.includes("6649"), countWF?.trim());
+check("词频单词书首词为 people", (await ev(`document.querySelector(".word-card h3")?.textContent`)) === "people");
+const wfBadges = await ev(`document.querySelector(".word-card .badges")?.textContent`);
+check("单词词频卡展示真题频次", wfBadges?.includes("真题 2851 次"), wfBadges?.replace(/\s+/g, " "));
+check("单词词频卡展示高频词集徽章", wfBadges?.includes("高频词 · 第 1–120 词"), wfBadges?.replace(/\s+/g, " "));
+check("词频单词书释义无换行残留", await ev(`![...document.querySelectorAll(".word-card .meaning")].some(e => e.textContent.includes("\\n"))`));
+await shot("05e-words-freq-library.png");
+
+await go("study");
+check("沉浸学习从高频第一词开始", (await ev(`document.querySelector(".study-card .study-word")?.textContent`)) === "people");
+const wfStudyBadges = await ev(`document.querySelector(".study-card .badges")?.textContent`);
+check("沉浸学习卡展示真题频次", wfStudyBadges?.includes("真题 2851 次"), wfStudyBadges?.replace(/\s+/g, " "));
+check("词频单词书无音标/例句/提示区", await ev(`!document.querySelector(".study-card .phonetic") && !document.querySelector(".study-card .example-block")`));
+await shot("05f-words-freq-study.png");
+const s7b = await stored();
+check("学习行为写入真题词频书桶", Object.keys(s7b?.books?.["words-freq"]?.words || {}).length > 0);
+
+await go("flash");
+check("单词记忆卡正面展示真题频次", await ev(`document.querySelector(".flip-card .face.front .badges")?.textContent.includes("真题 2851 次")`));
+await ev(`document.querySelector(".flip-card")?.click()`);
+await sleep(400);
+check("单词记忆卡背面无提示块", await ev(`!document.querySelector(".face.back .hint-block")`));
+
+await go("quiz");
+const hintWF = await ev(`document.querySelector(".quiz-setup .hint")?.textContent`);
+check("词频单词书支持拼写题", hintWF?.includes("拼写混合"), hintWF?.slice(0, 60));
+
+/* ---- 5.7 第四本词书：真题短语频率统计（463 条 + 形近易混补充 26 条 = 489 条） ---- */
+await ev(`document.querySelector(".book-switch-btn").click()`);
+await sleep(400);
+check("切换弹框列出第四本书", await ev(`document.querySelectorAll(".book-card")[3]?.textContent.includes("真题短语频率统计")`));
+const card4Text = await ev(`document.querySelectorAll(".book-card")[3]?.textContent`);
+check("第四本书卡显示 489 条 / 14 个词集", card4Text?.includes("489 条") && card4Text?.includes("14 个词集"), card4Text?.replace(/\s+/g, " ").slice(0, 130));
+await ev(`document.querySelectorAll(".book-card")[3].click()`);
+await waitFor(`document.querySelector(".sync-status")?.textContent.includes("短语词频")`, 12000);
+await sleep(500);
+check("切换到短语词频书", (await ev(`document.querySelector(".book-switch-name")?.textContent`)) === "短语词频");
+const s8 = await stored();
+check("localStorage 记住短语词频书", s8?.activeBookId === "phrases-freq", String(s8?.activeBookId));
+check("切书后词频单词书进度仍独立保留", Object.keys(s8?.books?.["words-freq"]?.words || {}).length > 0);
+check("短语词频首页推荐第一组", (await ev(`document.querySelector(".latest-title")?.textContent`)) === "动词短语 · 第 1–40 条");
+
+await go("library");
+const countPF = await ev(`document.querySelector(".count")?.textContent`);
+check("词典库显示 14 组词集 / 489 条", countPF?.includes("14 组词集") && countPF?.includes("489"), countPF?.trim());
+check("短语词频分类标签为「全部分类」", await ev(`document.querySelector('select[aria-label="按分类筛选"] option')?.textContent === "全部分类"`));
+check("短语词频分类含动词短语与形近易混", await ev(`(() => { const opts = [...document.querySelectorAll('select[aria-label="按分类筛选"] option')].map(o => o.textContent); return opts.includes("动词短语") && opts.includes("形近易混短语"); })()`));
+check("短语词频首条为 come to", (await ev(`document.querySelector(".word-card h3")?.textContent`)) === "come to");
+const pfBadges = await ev(`document.querySelector(".word-card .badges")?.textContent`);
+check("短语词频卡展示真题频次", pfBadges?.includes("真题 203 次"), pfBadges?.replace(/\s+/g, " "));
+await ev(`(() => { const s = document.querySelector('select[aria-label="按分类筛选"]'); const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set; setter.call(s, "形近易混短语"); s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+await sleep(350);
+const extraCount = await ev(`document.querySelector(".count")?.textContent`);
+check("形近易混补充筛选到 26 条", extraCount?.includes("筛选到 26 个单词"), extraCount?.trim());
+await ev(`document.querySelector(".filters .pill").click()`);
+await sleep(350);
+check("清除筛选后回到全部 489 条", (await ev(`document.querySelector(".count")?.textContent`))?.includes("筛选到 489 个单词"));
+await shot("05g-phrases-freq-library.png");
+
+await go("study");
+check("沉浸学习从动词第一词开始", (await ev(`document.querySelector(".study-card .study-word")?.textContent`)) === "come to");
+const pfStudyBadges = await ev(`document.querySelector(".study-card .badges")?.textContent`);
+check("沉浸学习卡展示短语频次", pfStudyBadges?.includes("真题 203 次"), pfStudyBadges?.replace(/\s+/g, " "));
+const pfHint = await ev(`document.querySelector(".study-card .hint-block")?.textContent`);
+check("沉浸学习卡展示用法提示", pfHint?.includes("提示：come to oneself 苏醒"), pfHint);
+check("短语词频卡无例句区（仅提示块）", await ev(`!document.querySelector(".study-card .example-en")`));
+await shot("05h-phrases-freq-study.png");
+const s8b = await stored();
+check("学习行为写入短语词频书桶", Object.keys(s8b?.books?.["phrases-freq"]?.words || {}).length > 0);
+
+await go("flash");
+check("短语记忆卡正面展示真题频次", await ev(`document.querySelector(".flip-card .face.front .badges")?.textContent.includes("真题 203 次")`));
+await ev(`document.querySelector(".flip-card")?.click()`);
+await sleep(400);
+const pfBackHint = await ev(`document.querySelector(".face.back .hint-block")?.textContent`);
+check("记忆卡背面展示用法提示", pfBackHint?.includes("提示：come to oneself 苏醒"), pfBackHint);
+
+await go("quiz");
+const hintPF = await ev(`document.querySelector(".quiz-setup .hint")?.textContent`);
+check("短语词频书不出拼写题", hintPF?.includes("不出拼写题"), hintPF?.slice(0, 60));
+
+await go("home");
+check("短语词频书隐藏「长期学习路径」模块", await ev(`![...document.querySelectorAll(".journal-card h3")].some(h => h.textContent.includes("长期学习路径"))`));
+
+/* ---- 6. v2 旧进度迁移（3500 已下架，旧进度保留但需重选词书） ---- */
 await ev(`localStorage.setItem("wordsInBloomData", ${JSON.stringify(JSON.stringify({
   v: 2,
   words: { 1: { status: "mastered", favorite: true, correctStreak: 2 }, 42: { status: "learning" } },
@@ -234,18 +325,18 @@ await ev(`localStorage.setItem("wordsInBloomData", ${JSON.stringify(JSON.stringi
   pomodoro: { duration: 25, remaining: 1500, running: false, mode: "focus", endsAt: null },
 }))})`);
 await send("Page.reload", { ignoreCache: true });
-await waitFor(`document.querySelector(".sync-status")?.textContent.includes("3500 词")`, 12000);
+await waitFor(`!!document.querySelector(".book-picker-modal.show")`, 12000);
 await sleep(400);
 const s4 = await stored();
-check("v2 旧进度自动迁移为 v3", s4?.v === 3 && s4?.activeBookId === "words-3500");
-check("迁移后旧学习状态未丢", s4?.books?.["words-3500"]?.words?.["1"]?.status === "mastered" && s4?.books?.["words-3500"]?.words?.["42"]?.status === "learning");
+check("v2 旧进度自动迁移为 v3", s4?.v === 3);
+check("迁移后旧学习状态未丢（保留在 3500 旧桶）", s4?.books?.["words-3500"]?.words?.["1"]?.status === "mastered" && s4?.books?.["words-3500"]?.words?.["42"]?.status === "learning");
 check("迁移后连续天数保留", (s4?.dates || []).includes("2026-11-05"));
-check("迁移后不弹选书框", await ev(`!document.querySelector(".book-picker-modal")`));
+check("已下架的 3500 词书自动清空选择", s4?.activeBookId === null, JSON.stringify(s4?.activeBookId));
+check("下架后迁移用户回到选书弹框", await ev(`!!document.querySelector(".book-picker-modal.show")`));
 
 /* ---- 7. 暗色 + 移动端 ---- */
 await ev(`document.documentElement.dataset.theme = "dark"`);
-await ev(`document.querySelector(".book-switch-btn").click()`);
-await sleep(400);
+await sleep(300);
 await shot("06-dark-dialog.png");
 await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 await sleep(500);

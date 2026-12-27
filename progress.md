@@ -178,3 +178,59 @@
   `feature_list.json`、`progress.md`、`README.md`、`AGENTS.md`、`session-handoff.md`、项目记忆
 - 生成：`out/` 重新静态导出
 - 未改：前端源码（BloomApp.jsx / userStorage.mjs / globals.css）、其余两本词书数据
+
+## feat-018 / feat-019 会话（2026-12-27）
+
+### 目标
+- feat-018：把用户提供的《真题单词频率统计.pdf》《真题短语频率统计.pdf》接入系统，作为新词书背诵。
+- feat-019：用户追加「3500 那本不要了」——从词书清单下架 3500 词书，旧进度分桶保留。
+
+### 改动（feat-018）
+- `docs/真题单词频率统计.json`（6,649 条）、`docs/真题短语频率统计.json`（463 条）、
+  `docs/真题短语形近易混.json`（37 组 / 122 条）复制自 `English-practicing/词频统计/data/` 作为源数据。
+- `scripts/build_books.py`：
+  - 新增 `parse_words_freq()` → `books/words-freq.json`：高频 1,200 / 中频 860 / 低频 2,080 / 超纲 2,509
+    四档、每 120 词一组共 57 组，编号 1–6,649，`freq` + `section` + 词性派生 16 类，释义换行合并为分号。
+  - 新增 `parse_phrases_freq()` → `books/phrases-freq.json`：四类主表 463 条（每 40 条一组 13 组）+
+    形近易混中未重复的 26 条补充组，共 489 条 / 14 组，`freq` + 可选 `hint`；校验 463/489/26 条与频次降序。
+  - 清单追加两条：`words-freq`（hasSections=true、spellingEnabled=true、startFromFirst=true）、
+    `phrases-freq`（hasSections=false、spellingEnabled=false、startFromFirst=true）。
+- `components/BloomApp.jsx` / `app/globals.css`：
+  - 可选 `freq` 在词卡、学习卡、记忆卡正面显示「真题 N 次」；可选 `hint` 在学习卡与记忆卡背面以
+    `.example-block.hint-block` 显示「提示：…」（复用设计系统边框/底色 token）。
+  - 首页「长期学习路径」分区由 `collections[].section` 动态派生（词频书四档）；`startFromFirst`
+    让首页推荐取第一组（高频词 · 第 1–120 词 / 动词短语 · 第 1–40 条），主按钮文案改「从推荐词集开始」。
+  - 选书弹框加宽至 980px、卡片 3 列（≤900px 2 列、≤700px 1 列），四本词书首屏即可看完。
+- `scripts/check_books_ui.mjs`：扩为 102 项断言（频次徽章、提示块、四档路径、推荐第一组、
+  形近易混 26 条筛选、短语书不出拼写题等）。
+
+### 改动（feat-019）
+- 清单移除 `words-3500`，`defaultBookId` 改 `phrases-764`，四本词书 order 重排为 1–4；
+  `build_books.py` 不再构建 `catalog.json`（移除 `build_catalog` 依赖），删除 `public/data/catalog.json`。
+- `FALLBACK_BOOKS` 换成已上架四本书的元数据；`init.sh` 幂等校验改为五份文件。
+- `components/userStorage.mjs` 未改：v2→v3 仍把旧进度存进 `books["words-3500"]` 旧桶；
+  已下架 `activeBookId=words-3500` 由 BloomApp 既有逻辑自动置空并回到首访选书弹框。
+- 归档保留：`docs/2027专升本零基础3500词汇.md`、`scripts/build_catalog.py`（不再参与构建）。
+- `scripts/check_flash_mastered.mjs` 测试夹具由 words-3500 改为 words-4449（30 项断言不变）。
+- 文档：README / AGENTS.md / feature_list.json / session-handoff.md / assets/readme/*.svg 同步。
+
+### 验证证据
+- `npm run catalog`：`words-freq: units=57 words=6649`；`phrases-freq: units=14 words=489`（形近易混 26）；
+  清单 manifest = phrases-764(764), words-4449(4449), words-freq(6649), phrases-freq(489)；
+  `phrases-764.json`、`words-4449.json` 字节不变。
+- `node scripts/check_books_ui.mjs`：**102/102 通过**（四书弹框首屏不滚动且无 3500 / 频次徽章 /
+  提示块 / 四档学习路径 / 推荐第一组 / 形近易混筛选 26 / 短语书不出拼写题 / v2 迁移旧状态保留在
+  words-3500 桶且回到选书框 / 暗色移动端 / 无 JS 异常）；截图 `shots/book-picker/01、05d~05h` 复核通过。
+- `node scripts/check_migration.mjs`：6/6 通过；`node scripts/check_flash_mastered.mjs`：30/30 通过。
+- `CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh`：五份词书数据一致 + build + out/ 重导出通过，
+  `out/data` 已无 `catalog.json`。
+
+### 本次会话修改的文件
+- 新增：`docs/真题单词频率统计.json`、`docs/真题短语频率统计.json`、`docs/真题短语形近易混.json`、
+  `public/data/books/words-freq.json`、`public/data/books/phrases-freq.json`
+- 删除：`public/data/catalog.json`
+- 修改：`scripts/build_books.py`、`scripts/check_books_ui.mjs`、`scripts/check_flash_mastered.mjs`、`init.sh`、
+  `components/BloomApp.jsx`、`app/globals.css`、`public/data/books/index.json`、`assets/readme/hero.svg`、
+  `assets/readme/pipeline.svg`、`feature_list.json`、`progress.md`、`session-handoff.md`、`README.md`、`AGENTS.md`
+- 生成：`out/` 重新静态导出
+- 未改：`components/userStorage.mjs`、`scripts/check_migration.mjs`、`docs/2027专升本零基础3500词汇.md`、`scripts/build_catalog.py`
