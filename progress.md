@@ -295,3 +295,36 @@
   `app/globals.css`、`public/data/books/index.json`、`feature_list.json`、`progress.md`、`AGENTS.md`、`README.md`
 - 生成：`out/` 重新静态导出
 - 未改：`components/userStorage.mjs`、`scripts/check_migration.mjs`、前四本词书 JSON
+
+## feat-021 会话（2026-12-30）
+
+### 目标
+把用户手写笔记 `docs/核心词.txt` 整理为第六本词书。上一会话已完成代码与数据生成，
+本会话接手收尾：补齐验证、修复未验证断言、登记 feature_list 并提交。
+
+### 改动
+- `docs/核心词.txt` 作为源数据入库（手写笔记：制表符 / 多空格混用分隔、成对补充说明、错拼、同义并列词头）。
+- `scripts/build_books.py` 新增 `parse_core_words()`：
+  词头 + 释义切分（制表符 / 中文边界）、补充说明行成对「英文 + 中文」提升为词条、其余并入上一条 `hint`、
+  错拼修正表（CORE_HEAD_FIX / CORE_MEANING_FIX）、同词头多义合并（忽略词性前缀去重）、
+  词性标记归入释义、同义并列词头拆分；生成 `public/data/books/core-words.json`（878 词 / 2 单元 / 7 类）。
+- `public/data/books/index.json`：新增第六条 `core-words`（spellingEnabled=true、startFromFirst=true、order=6）。
+- `components/BloomApp.jsx`：`FALLBACK_BOOKS` 补第六条。
+- `init.sh`：幂等校验由六份扩到七份。
+- `scripts/check_books_ui.mjs`：扩到 143 项断言（新增 5.9 核心词全链路）；修复上次会话未验证的两处断言——
+  记忆卡正面本无 `.flip-meaning`（释义在背面，改为翻面后断言）、笔记提示只挂在带 hint 的词条上
+  （41/878 条带提示，改为逐张后翻定位，首张在 id 8）；书卡计数断言 5→6（path-bar / journal-card 漏改）。
+- `AGENTS.md` / `README.md` / `assets/readme/*.svg` 同步：七份数据、六本词书、13,301 条。
+
+### 验证证据
+- `npm run catalog`：`core-words: units=2 words=878 categories=[('名词',229),('单词',220),('词组',205),('动词',129),('形容词',81),('副词',11),('介词',3)]`；其余五本词书 JSON 字节不变。
+- `node scripts/check_books_ui.mjs`：**143/143 通过**（六书弹框首屏无需滚动 / 核心词典库 2 组 878 条 /
+  记忆卡背面释义与笔记提示 / 拼写题恢复 / 进度分桶独立 / v2 迁移 / 暗色移动端 / 无 JS 异常）。
+- `node scripts/check_migration.mjs` 6/6；`node scripts/check_flash_mastered.mjs` 30/30。
+- `CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh`：七份词书数据一致 + 构建通过，`out/` 已重新导出。
+
+### 本次会话修改的文件
+- 新增：`docs/核心词.txt`、`public/data/books/core-words.json`
+- 修改：`scripts/build_books.py`、`scripts/check_books_ui.mjs`、`init.sh`、`components/BloomApp.jsx`、
+  `public/data/books/index.json`、`feature_list.json`、`progress.md`、`AGENTS.md`、`README.md`、`assets/readme/hero.svg`、`assets/readme/pipeline.svg`
+- 未改：`components/userStorage.mjs`、`scripts/check_migration.mjs`、前五本词书 JSON

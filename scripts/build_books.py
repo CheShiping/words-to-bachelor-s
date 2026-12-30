@@ -11,6 +11,7 @@
     books/words-freq.json        真题单词频率统计（6649 词 / 4 档 57 组）
     books/phrases-freq.json      真题短语频率统计（463 条 + 形近易混补充 26 条）
     books/verbs-irregular.json    不规则动词表（72 词 / 4 种变化型）
+    books/core-words.json         核心词（个人笔记 / 2 单元 / 含用法提示）
     books/index.json             词书清单（前端只先取这份，再按选择拉对应词书）
 
 原 3500 词书已下架，不再进入清单与构建产物；其源文件（docs/2027专升本零基础3500词汇.md、
@@ -29,6 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MD_PHRASES = os.path.join(ROOT, "docs", "专升本真题核心词组.md")
 MD_4449 = os.path.join(ROOT, "docs", "2027专升本英语你还在背单词吗.md")
 MD_IRREGULAR = os.path.join(ROOT, "docs", "不规则动词表.md")
+CORE_WORDS_SRC = os.path.join(ROOT, "docs", "核心词.txt")
 WORDS_FREQ_SRC = os.path.join(ROOT, "docs", "真题单词频率统计.json")
 PHRASES_FREQ_SRC = os.path.join(ROOT, "docs", "真题短语频率统计.json")
 PHRASES_CONFUSABLE_SRC = os.path.join(ROOT, "docs", "真题短语形近易混.json")
@@ -349,6 +351,342 @@ def parse_irregular_verbs(md_path):
 
 
 # ---------------------------------------------------------------------------
+# 核心词书（docs/核心词.txt）
+# ---------------------------------------------------------------------------
+# 源文件是手写笔记：分隔符混用（制表符 / 多空格）、有整行的补充说明、
+# 有明显拼写错误、还有同义并列词头。解析分三层：
+#   1) 主条目行：切出「英文词头 + 中文释义」；
+#   2) 补充说明行：成对出现的「英文 + 中文」提升为独立词条，其余作为上一条的提示；
+#   3) 收尾清洗：修正拼写、合并同词头、把词性标记并入释义。
+CORE_UNIT_RE = re.compile(r"^第([一二三四五六七八九十\d]+)单元\s*$")
+CORE_CN_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+CORE_CJK = re.compile(r"[\u4e00-\u9fff]")
+CORE_LATIN = re.compile(r"[A-Za-z][A-Za-z'\-/.]*")
+CORE_CJK_RUN = re.compile(r"[\u4e00-\u9fff]+")
+CORE_POS_RE = re.compile(r"^(%s)\." % "|".join(POS_CATEGORY_4449), re.I)
+
+# 手写笔记里的错拼：只收「确认是错拼」的条目，避免误改正常变形（peoples/times 等不算错）
+CORE_HEAD_FIX = {
+    "infulence": "influence",
+    "universtiy": "university",
+    "indentity": "identity",
+    "reequest": "request",
+    "responsiblity": "responsibility",
+    "sence": "sense",
+    "rize": "rise",
+    "whay": "why",
+    "greateful": "grateful",
+    "liveing": "living",
+    "popularit": "popularity",
+    "connecte": "connected",
+    "willl": "will",
+    "develoing": "developing",
+    "konwn": "known",
+}
+# 释义里的同音错字
+CORE_MEANING_FIX = {
+    "话费某人时间做某事": "花费某人时间做某事",
+    "话费金钱在某物": "花费金钱在某物",
+    "话费": "花费",
+}
+# 笔记里只写了词头没写释义的两条，从已有词书补释义
+CORE_MEANING_FALLBACK = {
+    "underlined": "vt. 在…下画线；强调，突出",
+    "survive an earthquake": "survive an earthquake 在地震中幸存",
+}
+
+
+def core_tokenize(text):
+    """切成 (类型, 文本)：L=拉丁词块、C=中文块、O=其它单字符。"""
+    out = []
+    i = 0
+    while i < len(text):
+        m = CORE_LATIN.match(text, i)
+        if m:
+            out.append(("L", m.group(0)))
+            i = m.end()
+            continue
+        m = CORE_CJK_RUN.match(text, i)
+        if m:
+            out.append(("C", m.group(0)))
+            i = m.end()
+            continue
+        out.append(("O", text[i]))
+        i += 1
+    return out
+
+
+def core_note_pairs(text):
+    """从补充说明行里抽 (英文, 中文) 词条对。
+
+    只认「拉丁短语 + 紧跟中文块」的结构，因此像「否定词（never、hardly）放句首」
+    这类纯说明不会误判成词条；说明里的词性标记（v.要求）会并进释义。"""
+    tokens = core_tokenize(text)
+    pairs = []
+    i = 0
+    while i < len(tokens):
+        if tokens[i][0] != "L":
+            i += 1
+            continue
+        # 收集连续拉丁词（允许空格分隔），尾部 ... 记进词头
+        parts = [tokens[i][1]]
+        j = i + 1
+        dots = ""
+        while j < len(tokens):
+            if tokens[j][0] == "O" and tokens[j][1] in " \t":
+                k = j
+                while k < len(tokens) and tokens[k][0] == "O" and tokens[k][1] in " \t":
+                    k += 1
+                if k < len(tokens) and tokens[k][0] == "L":
+                    parts.append(tokens[k][1])
+                    j = k + 1
+                    continue
+                j = k
+                break
+            if tokens[j][0] == "O" and tokens[j][1] == ".":
+                dots += "."
+                j += 1
+                continue
+            break
+        head = (" ".join(parts) + dots).strip()
+        pos = None
+        mpos = CORE_POS_RE.fullmatch(parts[-1])
+        if mpos:
+            head = " ".join(parts[:-1]).strip()
+            pos = mpos.group(1) + "."
+        # 词头后应紧跟中文块
+        k = j
+        while k < len(tokens) and tokens[k][0] == "O" and tokens[k][1] in " \t":
+            k += 1
+        if k < len(tokens) and tokens[k][0] == "C":
+            m = k + 1
+            while m < len(tokens) and tokens[m][0] == "C":
+                m += 1
+            meaning = "".join(v for _, v in tokens[k:m])
+            if head:
+                pairs.append((head, (pos + " " if pos else "") + meaning))
+            i = m
+            continue
+        i = j
+    return pairs
+
+
+def core_fix_head(head):
+    """修正错拼：显式表优先；词典里已有的按词典写法归一。
+
+    顺带把全角括号统一成半角（与其它词书一致），书名号【】只去掉不替换。"""
+    head = re.sub(r"\s+", " ", head.strip()).strip("【】").strip()
+    head = head.replace("（", "(").replace("）", ")")
+    low = head.lower()
+    if low in CORE_HEAD_FIX:
+        return CORE_HEAD_FIX[low]
+    if " " in head:
+        return " ".join(CORE_HEAD_FIX.get(t.lower(), t) for t in head.split(" "))
+    return head
+
+
+def core_split_pos(head, meaning):
+    """把词头尾部的词性标记（如「online adj.」）挪进释义；顺带清掉书名号。
+
+    词头里的「= 右半边」（如「be far from = not」）也挪进释义，
+    否则会变成一条名为「be far from = not」的怪词头。
+    词头带「=」时，中文释义在前、英文等价说法在后（远非 = not）。"""
+    meaning = meaning.strip()
+    head = re.sub(r"\s+", " ", head.strip().strip("【】").strip())
+    if "=" in head:
+        left, right = head.split("=", 1)
+        right = right.strip().strip("=").strip()
+        if right:
+            meaning = ("%s = %s" % (meaning, right)).strip() if meaning else right
+        head = left.strip()
+    m = re.search(r"\s+(%s)\s*\.\s*$" % "|".join(POS_CATEGORY_4449), head, re.I)
+    if m:
+        head = head[: m.start()].strip()
+        meaning = (m.group(1) + ". " + meaning).strip() if meaning else m.group(1) + "."
+    meaning = meaning.strip().strip("】").strip()
+    meaning = re.sub(r"[；;，,、\s]+$", "", meaning)
+    for src, dst in CORE_MEANING_FIX.items():
+        meaning = meaning.replace(src, dst)
+    return head, meaning
+
+
+def core_group_split(head):
+    """同义并列词头（corn,crop,grain）拆成多条，各自沿用同一释义。"""
+    if not re.search(r"[、,]", head):
+        return [head]
+    parts = [p.strip() for p in re.split(r"[、,]", head) if p.strip()]
+    if len(parts) < 2:
+        return [head]
+    for p in parts:
+        if not re.fullmatch(r"[A-Za-z][A-Za-z\- ]*", p) or len(p) < 2:
+            return [head]
+    return parts
+
+
+def core_category(meaning, head):
+    """分类：释义里的词性标记优先，其次按词头形态猜（短语 / 单词）。"""
+    m = CORE_POS_RE.match(meaning.strip())
+    if m:
+        return POS_CATEGORY_4449.get(m.group(1).lower(), "其他")
+    if " " in head.strip():
+        return "词组"
+    return "单词"
+
+
+def core_meaning_key(meaning):
+    """释义去重用的比较键：剥掉词性前缀与空白，只看实际中文内容。
+
+    这样「提升」与「v.提升」算同一条，「v.提升」与「n.提升」仍是两条。"""
+    text = meaning.strip()
+    m = CORE_POS_RE.match(text)
+    if m:
+        text = text[m.end():].strip()
+    text = re.sub(r"[\s；;，,、]+", "", text)
+    return text
+
+
+def core_merge_meanings(meanings):
+    """合并同一词头的多条释义：去重（忽略词性前缀）、保留首次出现的顺序。"""
+    out = []
+    keys = set()
+    for m in meanings:
+        if not m:
+            continue
+        m = m.strip()
+        m = re.sub(r"[；;，,、\s]+$", "", m)
+        key = core_meaning_key(m)
+        if not key:
+            continue
+        if key in keys:
+            continue
+        keys.add(key)
+        out.append(m)
+    return "；".join(out)
+
+
+def parse_core_words(txt_path):
+    """解析 docs/核心词.txt（个人笔记）→ 两单元的词书数据。
+
+    返回 (collections, words)。每条含 meaning（中文释义，可多条用「；」并）、
+    category（词性 / 单词 / 词组）、可选 hint（笔记里的补充说明）。"""
+    with io.open(txt_path, encoding="utf-8") as f:
+        raw = f.read()
+
+    unit = 0
+    entries = []       # {unit, head, meaning}
+    notes = []         # (unit, 归属条目下标, 文本)
+    for line in raw.split("\n"):
+        s = line.rstrip("\r").strip()
+        if not s:
+            continue
+        mu = CORE_UNIT_RE.match(s)
+        if mu:
+            tok = mu.group(1)
+            unit = CORE_CN_NUM[tok] if tok in CORE_CN_NUM else int(tok)
+            continue
+        if "\t" in line:
+            parts = [p.strip() for p in re.split(r"\t+", line) if p.strip()]
+            head_parts = []
+            k = 0
+            while k < len(parts) and not CORE_CJK.search(parts[k]):
+                head_parts.append(parts[k])
+                k += 1
+            if not head_parts:
+                notes.append((unit, len(entries) - 1, tidy(" ".join(parts))))
+                continue
+            head = " ".join(head_parts)
+            meaning = tidy(" ".join(parts[k:]))
+        else:
+            m = CORE_CJK.search(s)
+            if not m or m.start() == 0:
+                notes.append((unit, len(entries) - 1, tidy(s)))
+                continue
+            head = s[: m.start()].strip()
+            meaning = tidy(s[m.start():])
+        head, meaning = core_split_pos(head, meaning)
+        if not head:
+            continue
+        for g in core_group_split(head):
+            entries.append({"unit": unit, "head": g, "meaning": meaning})
+
+    # 补充说明行：成对的「英文 + 中文」提升为独立词条，其余作为上一条的提示
+    promoted = []
+    hints = {}
+    for note_unit, idx, text in notes:
+        if idx < 0:
+            continue
+        pairs = core_note_pairs(text)
+        for h, m in pairs:
+            h2, m2 = core_split_pos(h, m)
+            if h2:
+                promoted.append({"unit": note_unit, "head": h2, "meaning": m2})
+        if text:
+            hints.setdefault(idx, []).append(text)
+
+    # 同词头合并（多条释义用「；」并），保持首次出现的顺序
+    # 合并前先修正错拼，这样 universtiy 与 university 才会并成一条
+    merged = {}
+    order = []
+    for e in entries + promoted:
+        head = core_fix_head(e["head"])
+        key = head.lower()
+        if key not in merged:
+            merged[key] = {"unit": e["unit"], "head": head, "meanings": [], "notes": []}
+            order.append(key)
+        if e["meaning"] and e["meaning"] not in merged[key]["meanings"]:
+            merged[key]["meanings"].append(e["meaning"])
+    # 提示按条目下标回填到合并后的词条
+    for idx, texts in hints.items():
+        if idx >= len(entries):
+            continue
+        base = core_fix_head(entries[idx]["head"]).lower()
+        if base not in merged:
+            continue
+        merged[base]["notes"].extend(texts)
+
+    collections = []
+    words = []
+    number = 0
+    for unit_no in sorted({merged[k]["unit"] for k in order}):
+        keys = [k for k in order if merged[k]["unit"] == unit_no]
+        cid = "core-%02d" % unit_no
+        ctitle = "第 %d 单元" % unit_no
+        collections.append({
+            "id": cid,
+            "title": ctitle,
+            "sortOrder": len(collections),
+            "wordCount": len(keys),
+            "range": [number + 1, number + len(keys)],
+        })
+        for key in keys:
+            item = merged[key]
+            number += 1
+            head = item["head"]
+            meanings = item["meanings"]
+            meaning = core_merge_meanings(meanings)
+            if not meaning:
+                meaning = CORE_MEANING_FALLBACK.get(key, "")
+            if not meaning:
+                raise SystemExit("核心词「第 %s」没有释义，且没有兜底" % head)
+            word = {
+                "id": number,
+                "number": number,
+                "word": head,
+                "meaning": meaning,
+                "category": core_category(meanings[0] if meanings else "", head),
+                "collectionId": cid,
+                "collectionTitle": ctitle,
+            }
+            if item["notes"]:
+                word["hint"] = "；".join(item["notes"])
+            words.append(word)
+
+    if len(collections) != 2:
+        raise SystemExit("核心词书应有 2 个单元，实际 %d" % len(collections))
+    return collections, words
+
+
+# ---------------------------------------------------------------------------
 # 真题词频书源数据（docs/真题单词频率统计.json 等，由 25 省真题语料统计得到）
 # ---------------------------------------------------------------------------
 FREQ_WORD_UNIT = 120
@@ -581,6 +919,7 @@ def build(out_root):
     words_freq_path = os.path.join(out_root, "books", "words-freq.json")
     phrases_freq_path = os.path.join(out_root, "books", "phrases-freq.json")
     verbs_irregular_path = os.path.join(out_root, "books", "verbs-irregular.json")
+    core_words_path = os.path.join(out_root, "books", "core-words.json")
     index_path = os.path.join(out_root, "books", "index.json")
 
     # 1) 真题词组书
@@ -633,7 +972,17 @@ def build(out_root):
         "words": words_vi,
     })
 
-    # 6) 词书清单（前端唯一入口，元信息由这里统一提供；3500 词书已下架，不再列入）
+    # 6) 核心词（个人笔记 / 2 单元）
+    collections_cw, words_cw = parse_core_words(CORE_WORDS_SRC)
+    write_json(core_words_path, {
+        "catalogIdVersion": 2,
+        "bookId": "core-words",
+        "source": os.path.basename(CORE_WORDS_SRC),
+        "collections": collections_cw,
+        "words": words_cw,
+    })
+
+    # 7) 词书清单（前端唯一入口，元信息由这里统一提供；3500 词书已下架，不再列入）
     index = {
         "manifestVersion": 1,
         "defaultBookId": "phrases-764",
@@ -718,6 +1067,22 @@ def build(out_root):
                 "verbFormsEnabled": True,
                 "verbQuizEnabled": True,
             },
+            {
+                "id": "core-words",
+                "name": "专升本英语 · 核心词",
+                "shortName": "核心词",
+                "subtitle": "手写笔记 · 两单元精读",
+                "description": "按手写核心词笔记整理的两单元词表：每条给出中文释义与词性归类，笔记里的用法补充、词形派生与近义辨析作为提示随卡展示。",
+                "dataUrl": "/data/books/core-words.json",
+                "wordCount": len(words_cw),
+                "collectionCount": len(collections_cw),
+                "hasSections": False,
+                "spellingEnabled": True,
+                "categoryLabel": "全部分类",
+                "accent": "pink",
+                "order": 6,
+                "startFromFirst": True,
+            },
         ],
     }
     write_json(index_path, index)
@@ -742,6 +1107,10 @@ def build(out_root):
     for w in words_vi:
         cats_vi[w["category"]] = cats_vi.get(w["category"], 0) + 1
     print("verbs-irregular: groups=%d words=%d categories=%s" % (len(collections_vi), len(words_vi), sorted(cats_vi.items(), key=lambda kv: -kv[1])))
+    cats_cw = {}
+    for w in words_cw:
+        cats_cw[w["category"]] = cats_cw.get(w["category"], 0) + 1
+    print("core-words: units=%d words=%d categories=%s" % (len(collections_cw), len(words_cw), sorted(cats_cw.items(), key=lambda kv: -kv[1])))
     print("manifest: %s" % ", ".join("%s(%d)" % (b["id"], b["wordCount"]) for b in index["books"]))
     print("output: %s" % out_root)
 

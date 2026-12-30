@@ -22,10 +22,12 @@
 - `public/data/books/words-freq.json` —— 真题单词频率统计（6649 词 / 4 档 57 组，含 `freq` / `section`）
 - `public/data/books/phrases-freq.json` —— 真题短语频率统计（463 条 + 形近易混补充 26 条 = 489 条 / 14 组，含 `freq` / `hint`）
 - `public/data/books/verbs-irregular.json` —— 不规则动词表（72 词 / 4 种变化型，含 `past` / `pastParticiple` / `pattern`）
+- `public/data/books/core-words.json` —— 核心词笔记（878 词 / 2 单元，含可选 `hint`）
 - `public/data/books/index.json` —— **词书清单，加新词书的唯一扩展点**（元信息 + 能力开关 + dataUrl）
 - `docs/不规则动词表.md` —— 不规则动词表源数据（4 组 72 词，附录 A 修正记录 + 附录 B 原表备份）
+- `docs/核心词.txt` —— 核心词笔记源数据（手写笔记，由 parse_core_words 解析）
 - `docs/真题单词频率统计.json` / `docs/真题短语频率统计.json` / `docs/真题短语形近易混.json` —— 两本词频书的源数据
-- `scripts/build_books.py` —— 多词书统一构建管线（解析词组表 / 4449 词表 / 两份词频 JSON + 生成清单）
+- `scripts/build_books.py` —— 多词书统一构建管线（解析词组表 / 4449 词表 / 两份词频 JSON / 不规则动词表 / 核心词笔记 + 生成清单）
 - 已下架归档：`docs/2027专升本零基础3500词汇.md`、`scripts/build_catalog.py`（原 `public/data/catalog.json` 已删除，不再构建或列入清单）
 - `out/` —— `npm run build` 的静态导出产物（部署对象，不要手改）
 - `shots/` —— 截图存档；`.workbuddy/memory/` —— 项目长期约定
@@ -43,10 +45,10 @@
   会把分桶结构写坏、丢掉其它词书的进度；`loadLocalUser` / `switchBookState` / `resetUser` 同理必须走 userStorage.mjs。
 - **v2 → v3 迁移不可删**：老用户的 3,289 词进度靠它整体搬进 `books["words-3500"]`；3500 词书虽已下架，
   旧进度分桶必须保留，不能清空。已下架 `activeBookId` 由 BloomApp 自动置空并回到首访选书弹框。
-- **3500 词书已下架**：不要把 `words-3500` 加回清单、`FALLBACK_BOOKS` 或选书弹框；`FALLBACK_BOOKS` 只放已上架五本书。
+- **3500 词书已下架**：不要把 `words-3500` 加回清单、`FALLBACK_BOOKS` 或选书弹框；`FALLBACK_BOOKS` 只放已上架六本书。
 - **词书数据由 `index.json` 清单驱动**：新加词书 = `build_books.py` 里加一个解析器 + 一个 JSON + 一条清单记录；
   不要在 BloomApp 里硬编码书 id 列表（`FALLBACK_BOOKS` 只是清单加载失败时的兜底，不是事实源）。
-- **词频 / 提示是可选字段**：`freq`（真题频次）与 `hint`（用法提示）只在存在时渲染，三本没有这两个字段的词书
+- **词频 / 提示是可选字段**：`freq`（真题频次）与 `hint`（用法提示）只在存在时渲染，没有这两个字段的词书
   界面保持不变；词频书首页用清单的 `startFromFirst: true` 取第一组推荐（高频词 / 动词短语），不要改回「最后一组」。
 - **首页学习路径分区由 `collections[].section` 动态派生**：`hasSections: true` 的词书（当前仅真题词频书）显示四档路径，
   不要在前端硬编码「基础词 / 进阶词 / 高分词」。
@@ -94,11 +96,11 @@
 ## 验证命令
 
 ```bash
-./init.sh        # 完整验证：依赖 + 六份词书数据一致性 + 构建产物检查（推荐）
+./init.sh        # 完整验证：依赖 + 七份词书数据一致性 + 构建产物检查（推荐）
 npm run build    # 最低门槛：静态导出必须成功
-npm run catalog  # 改 docs/ 词表或 build_books.py 后，重建五本词书 + 清单
+npm run catalog  # 改 docs/ 词表或 build_books.py 后，重建六本词书 + 清单
 node scripts/check_migration.mjs  # 改动 components/userStorage.mjs 后必跑（6 组断言）
-node scripts/check_books_ui.mjs   # 改动选书弹框/词书加载/频次展示/三态面板后跑（124 项 CDP 断言，需本机 Chrome + 8773 静态预览）
+node scripts/check_books_ui.mjs   # 改动选书弹框/词书加载/频次展示/三态面板/核心词后跑（143 项 CDP 断言，需本机 Chrome + 8773 静态预览）
 node scripts/check_flash_mastered.mjs  # 改动记忆卡片状态按钮后跑（30 项 CDP 断言，脚本自带静态预览）
 ```
 

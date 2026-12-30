@@ -36,7 +36,7 @@ const PAGES = [
 ];
 const STATUS_LABEL = { new: "未学", learning: "学习中", review: "待复习", mastered: "已掌握" };
 
-/* 词书清单加载失败时的兜底：保证已上架的五本词书仍可用，不让整站白屏。
+/* 词书清单加载失败时的兜底：保证已上架的六本词书仍可用，不让整站白屏。
    清单正常时完全以 public/data/books/index.json 为准（3500 词书已下架）。 */
 const FALLBACK_BOOKS = {
   defaultBookId: "phrases-764",
@@ -120,6 +120,22 @@ const FALLBACK_BOOKS = {
       startFromFirst: true,
       verbFormsEnabled: true,
       verbQuizEnabled: true,
+    },
+    {
+      id: "core-words",
+      name: "专升本英语 · 核心词",
+      shortName: "核心词",
+      subtitle: "手写笔记 · 两单元精读",
+      description: "按手写核心词笔记整理的两单元词表：每条给出中文释义与词性归类，笔记里的用法补充、词形派生与近义辨析作为提示随卡展示。",
+      dataUrl: "/data/books/core-words.json",
+      wordCount: 878,
+      collectionCount: 2,
+      hasSections: false,
+      spellingEnabled: true,
+      categoryLabel: "全部分类",
+      accent: "pink",
+      order: 6,
+      startFromFirst: true,
     },
   ],
 };

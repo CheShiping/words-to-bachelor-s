@@ -1,4 +1,4 @@
-/* 浏览器回归：多词书弹框 / 切换 / 记忆 / 例句 / 频次与提示 / 三态对照与三态互测 / 组件一致性 / 移动端（五词书）。
+/* 浏览器回归：多词书弹框 / 切换 / 记忆 / 例句 / 频次与提示 / 三态对照与三态互测 / 核心词笔记 / 组件一致性 / 移动端（六词书）。
    依赖：本机 Chrome；先 `npm run build`，再启动 `python -m http.server 8773 --directory out`。
    用法：node scripts/check_books_ui.mjs  —— 截图输出到 shots/book-picker/（已被 .gitignore 忽略） */
 import { spawn, execSync } from "node:child_process";
@@ -92,22 +92,22 @@ const go = async (page) => {
 };
 const stored = () => ev(`JSON.parse(localStorage.getItem("wordsInBloomData") || "{}")`);
 
-/* ---- 1. 首访：强制选书弹框（五本书，3500 已下架） ---- */
+/* ---- 1. 首访：强制选书弹框（六本书，3500 已下架） ---- */
 await send("Page.navigate", { url: BASE });
 await waitFor(`!!document.querySelector(".book-picker-modal.show")`);
 await sleep(400);
 check("首访自动弹出选书弹框", await ev(`!!document.querySelector(".book-picker-modal.show")`));
-check("弹框列出五本词书", (await ev(`document.querySelectorAll(".book-card").length`)) === 5);
+check("弹框列出六本词书", (await ev(`document.querySelectorAll(".book-card").length`)) === 6);
 check("弹框不再出现 3500 词书", await ev(`![...document.querySelectorAll(".book-card")].some(c => c.textContent.includes("3500"))`));
 check("标题为「选择今天要读的词书」", (await ev(`document.getElementById("bookPickerTitle")?.textContent`)) === "选择今天要读的词书");
 check("首访不可关闭（无返回按钮）", await ev(`!document.querySelector(".book-picker-foot")`));
-check("弹框显示词数与进度条", await ev(`document.querySelectorAll(".book-card .path-bar").length === 5`));
-check("书卡片沿用文本块玻璃样式", await ev(`document.querySelectorAll(".book-card.journal-card").length === 5`));
+check("弹框显示词数与进度条", await ev(`document.querySelectorAll(".book-card .path-bar").length === 6`));
+check("书卡片沿用文本块玻璃样式", await ev(`document.querySelectorAll(".book-card.journal-card").length === 6`));
 check("书卡片无突兀纯色左边框", await ev(`(() => { const s = getComputedStyle(document.querySelector(".book-card")); return s.borderLeftWidth === s.borderTopWidth && s.borderLeftColor === s.borderTopColor; })()`));
 check("CTA 按钮为纯色（无渐变）", await ev(`!getComputedStyle(document.querySelector(".book-card-cta")).backgroundImage.includes("gradient")`));
 check("顶栏导航标签保持单行", await ev(`[...document.querySelectorAll("#topNav em")].every(e => e.getClientRects().length === 1)`));
 check("顶栏内容未横向溢出", await ev(`(() => { const t = document.querySelector(".topbar"); return t.scrollWidth <= t.clientWidth + 2; })()`));
-check("选书弹框首屏无需滚动即可看完五本", await ev(`(() => { const d = document.querySelector(".book-picker"); const cards = [...document.querySelectorAll(".book-card")]; return d && cards.every(c => c.getBoundingClientRect().bottom <= d.getBoundingClientRect().bottom + 1); })()`));
+check("选书弹框首屏无需滚动即可看完六本", await ev(`(() => { const d = document.querySelector(".book-picker"); const cards = [...document.querySelectorAll(".book-card")]; return d && cards.every(c => c.getBoundingClientRect().bottom <= d.getBoundingClientRect().bottom + 1); })()`));
 await shot("01-first-visit.png");
 
 /* Esc 不应关闭首访弹框 */
@@ -387,6 +387,66 @@ await shot("05k-verbs-quiz.png");
 
 await go("home");
 check("不规则动词书隐藏「长期学习路径」模块", await ev(`![...document.querySelectorAll(".journal-card h3")].some(h => h.textContent.includes("长期学习路径"))`));
+
+/* ---- 5.9 第六本词书：核心词（878 词 / 2 单元 / 笔记提示） ---- */
+await ev(`document.querySelector(".book-switch-btn").click()`);
+await sleep(400);
+check("切换弹框列出第六本书", await ev(`document.querySelectorAll(".book-card")[5]?.textContent.includes("核心词")`));
+const card6Text = await ev(`document.querySelectorAll(".book-card")[5]?.textContent`);
+check("第六本书卡显示 878 条 / 2 个词集", card6Text?.includes("878 条") && card6Text?.includes("2 个词集"), card6Text?.replace(/\s+/g, " ").slice(0, 130));
+await ev(`document.querySelectorAll(".book-card")[5].click()`);
+await waitFor(`document.querySelector(".sync-status")?.textContent.includes("核心词")`, 12000);
+await sleep(500);
+check("切换到核心词书", (await ev(`document.querySelector(".book-switch-name")?.textContent`)) === "核心词");
+const s10 = await stored();
+check("localStorage 记住核心词书", s10?.activeBookId === "core-words", String(s10?.activeBookId));
+check("切书后不规则动词书进度仍独立保留", Object.keys(s10?.books?.["verbs-irregular"]?.words || {}).length > 0);
+
+await go("library");
+const countCW = await ev(`document.querySelector(".count")?.textContent`);
+check("词典库显示 2 组词集 / 878 条", countCW?.includes("2 组词集") && countCW?.includes("878"), countCW?.trim());
+check("核心词书分类标签为「全部分类」", await ev(`document.querySelector('select[aria-label="按分类筛选"] option')?.textContent === "全部分类"`));
+check("核心词书分类含词性派生值", await ev(`[...document.querySelectorAll('select[aria-label="按分类筛选"] option')].some(o => o.textContent === "名词")`));
+check("核心词书首条为 people", (await ev(`document.querySelector(".word-card h3")?.textContent`)) === "people");
+check("核心词书释义无空缺", await ev(`![...document.querySelectorAll(".word-card .meaning")].some(e => !e.textContent.trim())`));
+check("核心词书释义无换行/兼容字符残留", await ev(`![...document.querySelectorAll(".word-card .meaning")].some(e => e.textContent.includes("\\n") || /[\\u2E80-\\u2FFF]/.test(e.textContent))`));
+await shot("05l-core-words-library.png");
+
+await go("study");
+check("沉浸学习从核心词第一词开始", (await ev(`document.querySelector(".study-card .study-word")?.textContent`)) === "people");
+const cwMeaning = await ev(`document.querySelector(".study-card .study-meaning")?.textContent`);
+check("沉浸学习卡展示中文释义", !!cwMeaning && cwMeaning.includes("民族"), cwMeaning?.slice(0, 40));
+check("核心词书不显示真题频次", await ev(`!document.querySelector(".study-card .badges")?.textContent.includes("真题")`));
+const s10b = await stored();
+check("学习行为写入核心词书桶", Object.keys(s10b?.books?.["core-words"]?.words || {}).length > 0);
+
+await go("flash");
+/* 释义在记忆卡背面（正面只有单词与词性），翻面后断言 */
+await ev(`document.querySelector(".flip-card")?.click()`);
+await sleep(400);
+const cwBackMeaning = await ev(`document.querySelector(".flip-card .face.back .flip-meaning")?.textContent`);
+check("核心词记忆卡背面展示中文释义", !!cwBackMeaning && cwBackMeaning.includes("民族"), cwBackMeaning?.slice(0, 40));
+/* 笔记提示只挂在带 hint 的词条上（41/878，第一张在 id 8）：逐张后翻直到找到第一张带提示的卡 */
+let cwHintFound = false;
+for (let i = 0; i < 12 && !cwHintFound; i++) {
+  if (!(await ev(`!!document.querySelector(".face.back .hint-block")`))) {
+    await ev(`document.querySelector(".flip-card")?.click()`);
+    await sleep(250);
+  }
+  cwHintFound = !!(await ev(`!!document.querySelector(".face.back .hint-block")`));
+  if (!cwHintFound) {
+    await ev(`document.querySelector(".flash-nav .round-btn:last-child")?.click()`);
+    await sleep(300);
+  }
+}
+check("记忆卡背面展示笔记提示", cwHintFound);
+
+await go("quiz");
+const hintCW = await ev(`document.querySelector(".quiz-setup .hint")?.textContent`);
+check("核心词书恢复拼写题", hintCW?.includes("拼写混合"), hintCW?.slice(0, 60));
+
+await go("home");
+check("核心词书隐藏「长期学习路径」模块", await ev(`![...document.querySelectorAll(".journal-card h3")].some(h => h.textContent.includes("长期学习路径"))`));
 
 /* ---- 6. v2 旧进度迁移（3500 已下架，旧进度保留但需重选词书） ---- */
 await ev(`localStorage.setItem("wordsInBloomData", ${JSON.stringify(JSON.stringify({
