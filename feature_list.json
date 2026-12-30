@@ -151,6 +151,14 @@
       "dependencies": ["feat-012", "feat-018"],
       "status": "done",
       "evidence": "清单 manifest 仅 phrases-764 / words-4449 / words-freq / phrases-freq；选书弹框 4 本、首屏无需滚动、不出现 3500；check_books_ui 102/102（含 v2 迁移后旧状态保留在 words-3500 桶、activeBookId 清空并回到选书弹框）；init.sh 五份数据幂等通过，out/ 已重新导出"
+    },
+    {
+      "id": "feat-020",
+      "name": "《不规则动词表》词书接入 + 三态对照与三态互测",
+      "description": "把 docs/不规则动词表（竖版）.docx 的四张对照表（AAA / ABB / ABC / ABA 四种变化型）转成 docs/不规则动词表.md（72 词，按变化型分 4 组，附录 A 记录 bear→borne 修正、附录 B 保留原表逐表备份）；build_books.py 新增 parse_irregular_verbs() 生成 public/data/books/verbs-irregular.json（词条带 past / pastParticiple / pattern）；清单加第五条（categoryLabel=全部变化型、verbFormsEnabled、verbQuizEnabled）；前端新增可复用 VerbForms 三态对照面板（词典库 / 沉浸学习 / 记忆卡背面）与两种三态互测题型（看过去式选原形、看过去分词选过去式），题型按配额均衡分配保证每组必出现三态题；init.sh 纳入六份数据幂等校验",
+      "dependencies": ["feat-012", "feat-013"],
+      "status": "done",
+      "evidence": "docs/不规则动词表.md：4 组 72 词、编号 1–72 连续；bear 修正为 borne 并在附录 A 留痕；npm run catalog 生成 verbs-irregular.json：4 组 / 72 词 / 四型校验通过（AAA 三态同形、ABB 过去式=过去分词、ABC 三态各不相同、ABA 原形=过去分词），前四本词书 JSON 字节不变；node scripts/check_books_ui.mjs 124/124 通过（五书弹框首屏无需滚动 / 三态面板每卡三格 / 三态题实际出现且选项为原形 / 进度分桶独立 / 暗色移动端 / 无 JS 异常），截图见 shots/book-picker/01、05i–05k；node scripts/check_migration.mjs 6/6；node scripts/check_flash_mastered.mjs 30/30；CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh 六份数据幂等 + 构建通过，out/ 已重新导出"
     }
   ]
 }

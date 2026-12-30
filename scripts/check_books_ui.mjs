@@ -1,13 +1,15 @@
-/* 浏览器回归：多词书弹框 / 切换 / 记忆 / 例句 / 频次与提示 / 组件一致性 / 移动端（四词书，102 项断言；3500 已下架）。
+/* 浏览器回归：多词书弹框 / 切换 / 记忆 / 例句 / 频次与提示 / 三态对照与三态互测 / 组件一致性 / 移动端（五词书）。
    依赖：本机 Chrome；先 `npm run build`，再启动 `python -m http.server 8773 --directory out`。
    用法：node scripts/check_books_ui.mjs  —— 截图输出到 shots/book-picker/（已被 .gitignore 忽略） */
-import { spawn } from "node:child_process";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { spawn, execSync } from "node:child_process";
+import { writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
-const PORT = 9341;
+/* 调试端口按时间戳动态分配：上一轮的 Chrome 子进程可能还在收尾、短暂占着端口，
+   固定端口会撞车并连到旧实例（带着上一轮 localStorage），表现为大面积假失败。 */
+const PORT = 9300 + (Date.now() % 600);
 const BASE = "http://127.0.0.1:8773/";
 const OUT = "shots/book-picker";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -18,6 +20,13 @@ const chrome = spawn(CHROME, [
   "--headless=new", `--remote-debugging-port=${PORT}`, "--disable-gpu", "--hide-scrollbars",
   "--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile}`, "about:blank",
 ], { stdio: "ignore" });
+
+/* 退出前删掉自己的 profile 目录；profile 名字带 book-picker- 前缀，
+   cleanupStale 只按这个前缀回收，不会碰用户自己的浏览器数据 */
+function cleanupProfile() {
+  try { rmSync(profile, { recursive: true, force: true }); } catch {}
+}
+process.on("exit", cleanupProfile);
 
 async function target() {
   for (let i = 0; i < 90; i++) {
@@ -83,22 +92,22 @@ const go = async (page) => {
 };
 const stored = () => ev(`JSON.parse(localStorage.getItem("wordsInBloomData") || "{}")`);
 
-/* ---- 1. 首访：强制选书弹框（四本书，3500 已下架） ---- */
+/* ---- 1. 首访：强制选书弹框（五本书，3500 已下架） ---- */
 await send("Page.navigate", { url: BASE });
 await waitFor(`!!document.querySelector(".book-picker-modal.show")`);
 await sleep(400);
 check("首访自动弹出选书弹框", await ev(`!!document.querySelector(".book-picker-modal.show")`));
-check("弹框列出四本词书", (await ev(`document.querySelectorAll(".book-card").length`)) === 4);
+check("弹框列出五本词书", (await ev(`document.querySelectorAll(".book-card").length`)) === 5);
 check("弹框不再出现 3500 词书", await ev(`![...document.querySelectorAll(".book-card")].some(c => c.textContent.includes("3500"))`));
 check("标题为「选择今天要读的词书」", (await ev(`document.getElementById("bookPickerTitle")?.textContent`)) === "选择今天要读的词书");
 check("首访不可关闭（无返回按钮）", await ev(`!document.querySelector(".book-picker-foot")`));
-check("弹框显示词数与进度条", await ev(`document.querySelectorAll(".book-card .path-bar").length === 4`));
-check("书卡片沿用文本块玻璃样式", await ev(`document.querySelectorAll(".book-card.journal-card").length === 4`));
+check("弹框显示词数与进度条", await ev(`document.querySelectorAll(".book-card .path-bar").length === 5`));
+check("书卡片沿用文本块玻璃样式", await ev(`document.querySelectorAll(".book-card.journal-card").length === 5`));
 check("书卡片无突兀纯色左边框", await ev(`(() => { const s = getComputedStyle(document.querySelector(".book-card")); return s.borderLeftWidth === s.borderTopWidth && s.borderLeftColor === s.borderTopColor; })()`));
 check("CTA 按钮为纯色（无渐变）", await ev(`!getComputedStyle(document.querySelector(".book-card-cta")).backgroundImage.includes("gradient")`));
 check("顶栏导航标签保持单行", await ev(`[...document.querySelectorAll("#topNav em")].every(e => e.getClientRects().length === 1)`));
 check("顶栏内容未横向溢出", await ev(`(() => { const t = document.querySelector(".topbar"); return t.scrollWidth <= t.clientWidth + 2; })()`));
-check("选书弹框首屏无需滚动即可看完四本", await ev(`(() => { const d = document.querySelector(".book-picker"); const cards = [...document.querySelectorAll(".book-card")]; return d && cards.every(c => c.getBoundingClientRect().bottom <= d.getBoundingClientRect().bottom + 1); })()`));
+check("选书弹框首屏无需滚动即可看完五本", await ev(`(() => { const d = document.querySelector(".book-picker"); const cards = [...document.querySelectorAll(".book-card")]; return d && cards.every(c => c.getBoundingClientRect().bottom <= d.getBoundingClientRect().bottom + 1); })()`));
 await shot("01-first-visit.png");
 
 /* Esc 不应关闭首访弹框 */
@@ -314,6 +323,71 @@ check("短语词频书不出拼写题", hintPF?.includes("不出拼写题"), hin
 await go("home");
 check("短语词频书隐藏「长期学习路径」模块", await ev(`![...document.querySelectorAll(".journal-card h3")].some(h => h.textContent.includes("长期学习路径"))`));
 
+/* ---- 5.8 第五本词书：不规则动词表（72 词 / 4 种变化型 / 三态对照 + 三态互测） ---- */
+await ev(`document.querySelector(".book-switch-btn").click()`);
+await sleep(400);
+check("切换弹框列出第五本书", await ev(`document.querySelectorAll(".book-card")[4]?.textContent.includes("不规则动词表")`));
+const card5Text = await ev(`document.querySelectorAll(".book-card")[4]?.textContent`);
+check("第五本书卡显示 72 条 / 4 个词集", card5Text?.includes("72 条") && card5Text?.includes("4 个词集"), card5Text?.replace(/\s+/g, " ").slice(0, 130));
+await ev(`document.querySelectorAll(".book-card")[4].click()`);
+await waitFor(`document.querySelector(".sync-status")?.textContent.includes("不规则动词")`, 12000);
+await sleep(500);
+check("切换到不规则动词书", (await ev(`document.querySelector(".book-switch-name")?.textContent`)) === "不规则动词");
+const s9 = await stored();
+check("localStorage 记住不规则动词书", s9?.activeBookId === "verbs-irregular", String(s9?.activeBookId));
+check("切书后短语词频书进度仍独立保留", Object.keys(s9?.books?.["phrases-freq"]?.words || {}).length > 0);
+
+await go("library");
+const countVI = await ev(`document.querySelector(".count")?.textContent`);
+check("词典库显示 4 组词集 / 72 条", countVI?.includes("4 组词集") && countVI?.includes("72"), countVI?.trim());
+check("不规则动词书分类标签为「全部变化型」", await ev(`document.querySelector('select[aria-label="按分类筛选"] option')?.textContent === "全部变化型"`));
+check("不规则动词分类含 AAA / ABB / ABC / ABA 四型", await ev(`(() => { const opts = [...document.querySelectorAll('select[aria-label="按分类筛选"] option')].map(o => o.textContent); return ["AAA","ABB","ABC","ABA"].every(t => opts.includes(t)); })()`));
+check("不规则动词首条为 cut", (await ev(`document.querySelector(".word-card h3")?.textContent`)) === "cut");
+check("词卡展示三态对照面板", await ev(`document.querySelectorAll(".word-card .verb-forms").length > 0`));
+const vfValues = await ev(`JSON.stringify([...document.querySelectorAll(".word-card")[0].querySelectorAll(".verb-form-value")].map(e => e.textContent))`);
+check("三态面板列出原形/过去式/过去分词", vfValues === JSON.stringify(["cut", "cut", "cut"]), vfValues);
+const vfLabels = await ev(`JSON.stringify([...document.querySelectorAll(".word-card")[0].querySelectorAll(".verb-form-head .badge")].map(e => e.textContent))`);
+check("三态面板标注形态名称", vfLabels.includes("原形") && vfLabels.includes("过去式") && vfLabels.includes("过去分词"), vfLabels);
+const vfAll = await ev(`JSON.stringify([...document.querySelectorAll(".word-card")].every(c => c.querySelectorAll(".verb-form-value").length === 3))`);
+check("每个词卡都有三格形态", vfAll === "true", vfAll);
+await shot("05i-verbs-library.png");
+
+await go("study");
+check("沉浸学习卡展示三态对照面板", await ev(`!!document.querySelector(".study-card .verb-forms")`));
+const svf = await ev(`JSON.stringify([...document.querySelectorAll(".study-card .verb-form-value")].map(e => e.textContent))`);
+check("沉浸学习三态值为原形/过去式/过去分词", svf === JSON.stringify(["cut", "cut", "cut"]), svf);
+await shot("05j-verbs-study.png");
+const s9b = await stored();
+check("学习行为写入不规则动词书桶", Object.keys(s9b?.books?.["verbs-irregular"]?.words || {}).length > 0);
+
+await go("flash");
+check("记忆卡背面展示三态对照面板", await ev(`!!document.querySelector(".flip-card .face.back .verb-forms")`));
+
+await go("quiz");
+const hintVI = await ev(`document.querySelector(".quiz-setup .hint")?.textContent`);
+check("不规则动词书测验说明提到三态互测", hintVI?.includes("三态互测"), hintVI?.slice(0, 80));
+await ev(`document.querySelector(".quiz-setup .pill.primary")?.click()`);
+await sleep(600);
+/* 三态题按配额均衡分配，不保证落在第一题：逐题往后翻，直到找到三态题 */
+let verbQ = null;
+for (let i = 0; i < 10; i++) {
+  const label = await ev(`document.querySelector(".quiz-meta")?.textContent || ""`);
+  if (label.includes("看过去式选原形") || label.includes("看过去分词选过去式")) { verbQ = label; break; }
+  /* 未答题时「下一题」是 disabled 的：先选一个选项，再翻页 */
+  await ev(`document.querySelector(".quiz-card .option:not([disabled])")?.click()`);
+  await sleep(250);
+  await ev(`document.querySelector(".quiz-actions .pill.primary:not([disabled])")?.click()`);
+  await sleep(350);
+}
+check("整组测验确实出现三态题型", !!verbQ, verbQ || "20 题内未找到三态题");
+const vq = await ev(`document.querySelector(".quiz-card")?.textContent || ""`);
+check("三态题带形态标签", vq.includes("过去式") || vq.includes("过去分词"), vq.replace(/\s+/g, " ").slice(0, 90));
+check("三态题选项为原形单词", await ev(`[...document.querySelectorAll(".quiz-card .option")].every(o => /^[a-z]+$/.test(o.textContent.trim()))`));
+await shot("05k-verbs-quiz.png");
+
+await go("home");
+check("不规则动词书隐藏「长期学习路径」模块", await ev(`![...document.querySelectorAll(".journal-card h3")].some(h => h.textContent.includes("长期学习路径"))`));
+
 /* ---- 6. v2 旧进度迁移（3500 已下架，旧进度保留但需重选词书） ---- */
 await ev(`localStorage.setItem("wordsInBloomData", ${JSON.stringify(JSON.stringify({
   v: 2,
@@ -347,5 +421,15 @@ const errors = await ev(`JSON.stringify(window.__errors || [])`);
 check("无运行时 JS 异常", errors === "[]", String(errors));
 
 console.log(`\n结果：${results.filter((r) => r.ok).length}/${results.length} 通过`);
-chrome.kill();
+/* 杀整个进程树：kill() 只结束主进程，渲染器等子进程还会短暂占着调试端口 */
+try {
+  execSync(`taskkill /PID ${chrome.pid} /T /F`, { stdio: "ignore" });
+} catch {
+  chrome.kill();
+}
+await Promise.race([
+  new Promise((r) => chrome.once("exit", r)),
+  sleep(3000),
+]);
+await sleep(300);
 process.exit(results.every((r) => r.ok) ? 0 : 1);

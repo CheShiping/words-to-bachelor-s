@@ -36,7 +36,7 @@ const PAGES = [
 ];
 const STATUS_LABEL = { new: "未学", learning: "学习中", review: "待复习", mastered: "已掌握" };
 
-/* 词书清单加载失败时的兜底：保证已上架的四本词书仍可用，不让整站白屏。
+/* 词书清单加载失败时的兜底：保证已上架的五本词书仍可用，不让整站白屏。
    清单正常时完全以 public/data/books/index.json 为准（3500 词书已下架）。 */
 const FALLBACK_BOOKS = {
   defaultBookId: "phrases-764",
@@ -102,6 +102,24 @@ const FALLBACK_BOOKS = {
       accent: "gold",
       order: 4,
       startFromFirst: true,
+    },
+    {
+      id: "verbs-irregular",
+      name: "专升本英语 · 不规则动词表",
+      shortName: "不规则动词",
+      subtitle: "AAA / ABB / ABC / ABA 四型对照",
+      description: "72 个必背不规则动词，按 AAA（三态同形）、ABB（过去式=过去分词）、ABC（三态各不相同）、ABA（原形=过去分词）四种变化型分组；每条并列三态，背形态不如背规律。",
+      dataUrl: "/data/books/verbs-irregular.json",
+      wordCount: 72,
+      collectionCount: 4,
+      hasSections: false,
+      spellingEnabled: true,
+      categoryLabel: "全部变化型",
+      accent: "gold",
+      order: 5,
+      startFromFirst: true,
+      verbFormsEnabled: true,
+      verbQuizEnabled: true,
     },
   ],
 };
@@ -882,13 +900,56 @@ export default function BloomApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalog, allWords, quizSetup.collection, quizSetup.category, quizSetup.status]);
 
-  const quizModes = useMemo(() => (spellingEnabled ? ["cn-en", "en-cn", "blank"] : ["cn-en", "en-cn"]), [spellingEnabled]);
+  const verbQuizEnabled = catalog?.meta?.verbQuizEnabled === true;
+  const quizModes = useMemo(() => {
+    if (verbQuizEnabled) return ["past-to-base", "pp-to-past", "cn-en", "en-cn"];
+    return spellingEnabled ? ["cn-en", "en-cn", "blank"] : ["cn-en", "en-cn"];
+  }, [spellingEnabled, verbQuizEnabled]);
+
+  /* 三态互测：题干给过去式 / 过去分词，选项给对应原形。
+     干扰项取自同组（同一变化型）里其它动词的原形，避免出现形态值与原形混在一起的歧义。 */
+  const buildVerbOptions = (w, targetKey) => {
+    const siblings = quizPool.filter((x) => x.id !== w.id && x.word && x[targetKey]);
+    const distractors = shuffled(siblings).slice(0, 3);
+    const choices = shuffled([w, ...distractors]);
+    return choices.map((x) => ({ text: x.word, correct: x.id === w.id }));
+  };
+
+  /* 题型按配额均衡分配再打乱：随机逐题抽取会让整组题可能全是同一种类型
+     （连出 10 道中英互测、三态题一道都没有），这里保证每种题型都按比例出现。 */
+  const buildModePlan = (count) => {
+    const modes = quizModes;
+    if (!modes.length) return [];
+    const plan = [];
+    for (let i = 0; i < count; i++) plan.push(modes[i % modes.length]);
+    return shuffled(plan);
+  };
+
   const startQuiz = useCallback(() => {
     if (!quizPool.length) return;
     const picked = shuffled(quizPool).slice(0, clamp(quizSetup.count, 5, 50));
-    const items = picked.map((w) => {
-      const mode = quizModes[Math.floor(Math.random() * quizModes.length)];
+    const modePlan = buildModePlan(picked.length);
+    const items = picked.map((w, i) => {
+      const mode = modePlan[i];
       if (mode === "blank") return { wordId: w.id, mode };
+      /* 三态互测：题干给形态值，选项给原形 */
+      if (mode === "past-to-base" || mode === "pp-to-past") {
+        const targetKey = mode === "past-to-base" ? "past" : "pastParticiple";
+        const promptValue = w[targetKey];
+        if (!promptValue) {
+          // 该词条没有这个形态（如未标过去的词）→ 退回看释义选单词
+          const distractors = shuffled(quizPool.filter((x) => x.id !== w.id)).slice(0, 3);
+          const choices = shuffled([w, ...distractors]);
+          return { wordId: w.id, mode: "cn-en", options: choices.map((x) => ({ text: x.word, correct: x.id === w.id })) };
+        }
+        return {
+          wordId: w.id,
+          mode,
+          prompt: promptValue,
+          promptLabel: mode === "past-to-base" ? "过去式" : "过去分词",
+          options: buildVerbOptions(w, targetKey),
+        };
+      }
       const distractors = shuffled(quizPool.filter((x) => x.id !== w.id)).slice(0, 3);
       const choices = shuffled([w, ...distractors]);
       const options = choices.map((x) => ({
@@ -1206,6 +1267,7 @@ export default function BloomApp() {
     catalog,
     books,
     bookMeta: catalog?.meta || null,
+    verbQuizEnabled: verbQuizEnabled,
     user,
     allWords,
     categories,
@@ -1786,6 +1848,48 @@ function HomePage({ app }) {
   );
 }
 
+/* ---------- 三态对照（不规则动词书）----------
+ * 原形 / 过去式 / 过去分词三格并列，标注用法场景。
+ * 视觉沿用既有 .badge 语义标签语言（柔和纯色、无渐变、无高饱和色块）。 */
+const VERB_FORM_META = {
+  base: { label: "原形", usage: "一般现在时" },
+  past: { label: "过去式", usage: "一般过去时" },
+  pastParticiple: { label: "过去分词", usage: "被动语态 / 完成时" },
+};
+
+function VerbForms({ word, compact = false }) {
+  if (!word?.past || !word?.pastParticiple) return null;
+  const forms = [
+    { key: "base", value: word.word },
+    { key: "past", value: word.past },
+    { key: "pastParticiple", value: word.pastParticiple },
+  ];
+  return (
+    <div className={`verb-forms ${compact ? "compact" : ""}`}>
+      {forms.map((f) => {
+        const meta = VERB_FORM_META[f.key];
+        const same = f.value === word.word;
+        return (
+          <div className="verb-form" key={f.key}>
+            <div className="verb-form-head">
+              <span className="badge">{meta.label}</span>
+              {same && f.key !== "base" ? (
+                compact ? (
+                  <span className="verb-form-same" title="与原形同形" aria-label="与原形同形" />
+                ) : (
+                  <span className="badge collection">同原形</span>
+                )
+              ) : null}
+            </div>
+            <p className="verb-form-value">{f.value}</p>
+            <p className="verb-form-usage">{meta.usage}</p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ---------- 词典库 ---------- */
 function LibraryPage({ app }) {
   const { allWords, catalog, categories, lib, setLib, navigate, toggleFavorite } = app;
@@ -1872,6 +1976,7 @@ function LibraryPage({ app }) {
                 </header>
                 {w.phonetic ? <p className="phonetic">{phoneticOf(w)}</p> : null}
                 <p className="meaning">{w.meaning}</p>
+                <VerbForms word={w} compact />
                 <div className="badges">
                   <span className="badge">{w.category}</span>
                   <span className="badge collection">{w.collectionTitle}</span>
@@ -1975,6 +2080,7 @@ function StudyPage({ app, studyCardRef, moveRef }) {
             <h2 className="study-word">{word.word}</h2>
             {word.phonetic ? <p className="phonetic">{phoneticOf(word)}</p> : null}
             <p className="study-meaning">{word.meaning}</p>
+            <VerbForms word={word} />
             {word.exampleEn ? (
               <div className="example-block">
                 <p className="example-en">{word.exampleEn}</p>
@@ -2103,6 +2209,7 @@ function FlashPage({ app, flashSceneRef, flashWord, flashPool, moveRef }) {
                   <span className="badge collection">{flashWord.collectionTitle}</span>
                   <h2 className="flip-word">{flashWord.word}</h2>
                   <p className="flip-meaning">{flashWord.meaning}</p>
+                  <VerbForms word={flashWord} compact />
                   {flashWord.exampleEn ? (
                     <div className="example-block compact">
                       <p className="example-en">{flashWord.exampleEn}</p>
@@ -2194,7 +2301,7 @@ function QuizPage({ app, quizWord, quizCardRef, moveQuiz, nextQuestion }) {
               <option value={30}>30 题</option>
             </select>
           </div>
-          <p className="hint">本组共 {quizPool.length} 个可选词条 · {app.spellingEnabled ? "中英互测与拼写混合出题" : "中英互测（词组书不出拼写题）"} · 同一词条连续答对两次即标记「已掌握」，答错则清零并安排复习。</p>
+          <p className="hint">本组共 {quizPool.length} 个可选词条 · {app.verbQuizEnabled ? "三态互测（过去式↔原形 / 过去分词↔过去式）与中英互测混合出题" : app.spellingEnabled ? "中英互测与拼写混合出题" : "中英互测（词组书不出拼写题）"} · 同一词条连续答对两次即标记「已掌握」，答错则清零并安排复习。</p>
           <div>
             <button className="pill primary" onClick={startQuiz} disabled={!quizPool.length}>
               开始测试
@@ -2245,7 +2352,7 @@ function QuizPage({ app, quizWord, quizCardRef, moveQuiz, nextQuestion }) {
   const rec = quiz.records[quiz.index];
   const answered = !!rec?.answered;
   const mode = quiz.items[quiz.index].mode;
-  const modeLabel = { "cn-en": "看释义选单词", "en-cn": "看单词选释义", blank: "拼写填空" }[mode];
+  const modeLabel = { "cn-en": "看释义选单词", "en-cn": "看单词选释义", blank: "拼写填空", "past-to-base": "看过去式选原形", "pp-to-past": "看过去分词选过去式" }[mode];
   return (
     <>
       <div className="quiz-meta">
@@ -2276,8 +2383,20 @@ function QuizPage({ app, quizWord, quizCardRef, moveQuiz, nextQuestion }) {
           </>
         ) : (
           <>
-            <div className="prompt">{mode === "cn-en" ? w?.meaning : w?.word}</div>
-            <div className="quiz-translation">{mode === "cn-en" ? "选择正确的英文单词" : "选择正确的中文释义"}</div>
+            {mode === "past-to-base" || mode === "pp-to-past" ? (
+              <>
+                <div className="verb-quiz-label">
+                  <span className="badge collection">{quiz.items[quiz.index].promptLabel}</span>
+                </div>
+                <div className="prompt verb-quiz-prompt">{quiz.items[quiz.index].prompt}</div>
+                <div className="quiz-translation">选择正确的原形</div>
+              </>
+            ) : (
+              <>
+                <div className="prompt">{mode === "cn-en" ? w?.meaning : w?.word}</div>
+                <div className="quiz-translation">{mode === "cn-en" ? "选择正确的英文单词" : "选择正确的中文释义"}</div>
+              </>
+            )}
             <div className="options">
               {(quiz.items[quiz.index].options || []).map((o, i) => {
                 let cls = "option";
@@ -2339,6 +2458,7 @@ function FavoritesPage({ app }) {
                 </header>
                 {w.phonetic ? <p className="phonetic">{phoneticOf(w)}</p> : null}
                 <p className="meaning">{w.meaning}</p>
+                <VerbForms word={w} compact />
                 <div className="badges">
                   <span className="badge">{w.category}</span>
                   <span className="badge collection">{w.collectionTitle}</span>

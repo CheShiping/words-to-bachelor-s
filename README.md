@@ -11,11 +11,11 @@
   <img src="https://img.shields.io/badge/Next.js-15-b56f82?style=flat-square" alt="Next.js 15">
   <img src="https://img.shields.io/badge/React-19-b56f82?style=flat-square" alt="React 19">
   <img src="https://img.shields.io/badge/%E9%9D%99%E6%80%81%E5%AF%BC%E5%87%BA-out%2F-b56f82?style=flat-square" alt="静态导出到 out/">
-  <img src="https://img.shields.io/badge/%E5%9B%9B%E8%AF%8D%E4%B9%A6-12%2C351%20%E6%9D%A1-b56f82?style=flat-square" alt="四词书，共 12,351 条">
+  <img src="https://img.shields.io/badge/%E4%BA%94%E8%AF%8D%E4%B9%A6-12%2C423%20%E6%9D%A1-b56f82?style=flat-square" alt="五词书，共 12,423 条">
 </p>
 
 <p align="center">
-  把《专升本真题核心词组》《你还在背单词吗》《真题单词频率统计》与《真题短语频率统计》做成一间可以一直待下去的网页书房。<br>
+  把《专升本真题核心词组》《你还在背单词吗》《真题单词频率统计》《真题短语频率统计》与《不规则动词表》做成一间可以一直待下去的网页书房。<br>
   打开先选词书，浏览器自动记住；无需登录，学习进度只写在你自己的浏览器里。
 </p>
 
@@ -36,11 +36,11 @@
 
 ## 能做什么
 
-- **四词书** —— 首次打开先选一本，浏览器自动记住；顶栏随时切换，每本书的进度、收藏与复习排期各自独立保留（原 3500 词书已下架）。
-- **词典库** —— 真题词组书 764 条 / 39 页；4449 词书 4,449 词 / 23 组；真题单词频率统计 6,649 词 / 4 档 57 组；真题短语频率统计 489 条 / 14 组（含 26 条形近易混补充）；支持按词集、词性 / 分类、状态筛选与搜索、排序、分页。
-- **沉浸学习** —— 一次只面对一个词：大字与释义（词组书配英文例句与中文译文；词频书展示真题出现频次，短语词频书附用法提示），配 `学习 / 待复习 / 已掌握` 三档状态。
+- **五词书** —— 首次打开先选一本，浏览器自动记住；顶栏随时切换，每本书的进度、收藏与复习排期各自独立保留（原 3500 词书已下架）。
+- **词典库** —— 真题词组书 764 条 / 39 页；4449 词书 4,449 词 / 23 组；真题单词频率统计 6,649 词 / 4 档 57 组；真题短语频率统计 489 条 / 14 组（含 26 条形近易混补充）；不规则动词表 72 词 / 4 种变化型；支持按词集、词性 / 分类、状态筛选与搜索、排序、分页。
+- **沉浸学习** —— 一次只面对一个词：大字与释义（词组书配英文例句与中文译文；词频书展示真题出现频次，短语词频书附用法提示，不规则动词书并列三态），配 `学习 / 待复习 / 已掌握` 三档状态。
 - **记忆卡片** —— 点击翻面，左右滑动换卡；可单独按词集或状态抽卡，待复习的词可一键标为「已掌握」。
-- **记忆测试** —— 看释义选单词、看单词选释义、拼写填空三种题型混合出题（词组书与短语词频书只出中英互测），答完给错题清单。
+- **记忆测试** —— 看释义选单词、看单词选释义、拼写填空三种题型混合出题（词组书与短语词频书只出中英互测，不规则动词书另加「看过去式选原形 / 看过去分词选过去式」三态互测），答完给错题清单。
 - **间隔复习** —— 答对累积、答错清零并重新排期，复习时间从 4 小时递增到 30 天。
 - **移动端手势** —— 左右滑动切换单词、卡片乃至整个页面，底部导航常驻，触屏目标均不小于 44px。
 - **明暗双主题** —— 夜樱模式默认跟随系统偏好，也可在顶栏手动切换并记住选择。
@@ -49,10 +49,10 @@
 ## 词库是怎么来的
 
 <p align="center">
-  <img src="./assets/readme/pipeline.svg" width="100%" alt="数据流：docs 下的词表 Markdown / 词频 JSON 经 build_books.py 解析清洗，生成四本词书与清单，再由 Next.js 静态导出到 out">
+  <img src="./assets/readme/pipeline.svg" width="100%" alt="数据流：docs 下的词表 Markdown / 词频 JSON 经 build_books.py 解析清洗，生成五本词书与清单，再由 Next.js 静态导出到 out">
 </p>
 
-`scripts/build_books.py` 把 `docs/` 下的四份源数据解析成四本词书与一份清单，确定性可复现；`init.sh` 会重新生成后逐文件 diff 做幂等校验。
+`scripts/build_books.py` 把 `docs/` 下的五份源数据解析成五本词书与一份清单，确定性可复现；`init.sh` 会重新生成后逐文件 diff 做幂等校验。
 
 **专升本真题核心词组** 由 `parse_phrases()` 解析 `docs/专升本真题核心词组.md` 的 4 列表格：
 
@@ -84,11 +84,21 @@
 - 频次写入 `freq`，用法提示写入可选 `hint`，在学习卡与记忆卡背面以「提示：」展示；
 - 短语书不出拼写题；词频书支持拼写题；清单用 `startFromFirst` 标记让首页从第一组（高频词 / 动词短语）开始推荐。
 
+**不规则动词表** 由 `parse_irregular_verbs()` 解析 `docs/不规则动词表.md`（转自 `docs/不规则动词表（竖版）.docx`）的 5 列表格：
+
+- 共 **72 词**，按变化型分 **4 组**：AAA 三态同形 10 / ABB 过去式=过去分词 31 / ABC 三态各不相同 28 / ABA 原形=过去分词 3；
+- 每条除常规字段外写入 `past` / `pastParticiple` / `pattern`，解析时**逐条校验形态与所属变化型是否自洽**，不一致直接报错；
+- 前端 `VerbForms` 组件把三态并列成三格对照（原形 / 过去式 / 过去分词，标注一般现在时、一般过去时、被动语态·完成时），
+  接入词典库、沉浸学习、记忆卡背面与收藏夹；其余四本词书没有这两个字段 → 零影响；
+- 测验另加「看过去式选原形」「看过去分词选过去式」两种三态互测题型，选项取同组其它动词的原形；
+  题型按配额均衡分配，保证每组题里三态题必定出现，不会被中英互测挤掉；
+- 源表 `bear`（忍）的过去分词写作 `born`，已修正为 `borne`（`born` 是 `be` 的过去分词），修正记录留在 `docs/不规则动词表.md` 附录 A。
+
 原《2027 专升本零基础 3500 词》已从词书清单下架（不再构建 `catalog.json`），其源文件与解析器作为历史归档保留在
 `docs/2027专升本零基础3500词汇.md` 和 `scripts/build_catalog.py`；老用户留在 `localStorage` 的 `words-3500` 进度分桶
 不会被删除，但再次打开时会回到选书弹框重新选择当前上架的词书。
 
-五份数据（四本词书 + 词书清单）都由 `npm run catalog` 确定性生成。前端只先取几 KB 的清单，再按用户选择拉取对应词书，加新词书无需改前端代码。
+六份数据（五本词书 + 词书清单）都由 `npm run catalog` 确定性生成。前端只先取几 KB 的清单，再按用户选择拉取对应词书，加新词书无需改前端代码。
 
 ## 快速开始
 
@@ -111,13 +121,14 @@ npm run catalog                      # = python scripts/build_books.py
 node scripts/check_migration.mjs     # 改动进度存储后跑一次回归（6 组断言）
 ```
 
-`scripts/build_books.py` 输出五份文件，生成结果确定性可复现：
+`scripts/build_books.py` 输出六份文件，生成结果确定性可复现：
 
 ```text
 public/data/books/phrases-764.json      真题核心词组（764 条）
 public/data/books/words-4449.json       你还在背单词吗（4,449 词）
 public/data/books/words-freq.json       真题单词频率统计（6,649 词 / 57 组）
 public/data/books/phrases-freq.json     真题短语频率统计（489 条 / 14 组）
+public/data/books/verbs-irregular.json  不规则动词表（72 词 / 4 种变化型）
 public/data/books/index.json            词书清单（元信息 + 能力开关 + dataUrl）
 ```
 
@@ -144,8 +155,8 @@ npm run build
 ```text
 app/                 页面与全局样式（App Router）
 components/          BloomApp.jsx（应用主体）、userStorage.mjs（进度分桶与 v2→v3 迁移）
-public/data/         books/（四本词书 JSON 与 index.json 清单）
-docs/                四本词书的源数据（Markdown / JSON）+ 归档的 3500 词表
+public/data/         books/（五本词书 JSON 与 index.json 清单）
+docs/                五本词书的源数据（Markdown / JSON）+ 归档的 3500 词表
 scripts/             build_books.py（多词书管线）、check_migration.mjs、check_books_ui.mjs 等
 assets/readme/       README 配图（SVG + WebP）
 out/                 npm run build 的静态产物

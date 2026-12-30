@@ -234,3 +234,64 @@
   `assets/readme/pipeline.svg`、`feature_list.json`、`progress.md`、`session-handoff.md`、`README.md`、`AGENTS.md`
 - 生成：`out/` 重新静态导出
 - 未改：`components/userStorage.mjs`、`scripts/check_migration.mjs`、`docs/2027专升本零基础3500词汇.md`、`scripts/build_catalog.py`
+
+---
+
+## feat-020 · 《不规则动词表》词书接入 + 三态对照与三态互测（2026-12-30）
+
+### 目标
+把用户提供的 `docs/不规则动词表（竖版）.docx` 做成第五本词书，核心价值是三态对照（原形 / 过去式 / 过去分词）。
+用户已确认方向：**三态对照面板 + 三态互测**（不只是把三态塞进释义字段），并确认 `bear` 的过去分词由 `born` 修正为 `borne`。
+
+### 源数据
+- `docs/不规则动词表（竖版）.docx`：竖版对照表，4 张表分别对应 AAA / ABB / ABC / ABA 四种变化型，
+  共 72 条词条。表头用 `do / did / done` 示范三态并在「过去分词」列标注 `①被动语态 ②完成时`；
+  `speak` 那一行原文混入了 `do 原型 / did 过去式 / done 过去分词` 的示范字样，解析时已清理。
+- 转换产物 `docs/不规则动词表.md`：按变化型分 4 组（AAA 10 / ABB 31 / ABC 28 / ABA 3），编号 1–72 连续；
+  附录 A 记录 `bear` 的修正（`born` → `borne`，理由：`born` 是 `be` 的过去分词），附录 B 保留原表逐表结构备份。
+
+### 改动（feat-020）
+- `scripts/build_books.py`：新增 `parse_irregular_verbs()`，解析 5 列表格（# / 中文 / 原形 / 过去式 / 过去分词），
+  词条额外带 `past` / `pastParticiple` / `pattern`；**按变化型逐条校验形态一致性**
+  （AAA 三态同形、ABB 过去式=过去分词≠原形、ABC 三态各不相同、ABA 原形=过去分词≠过去式），
+  不一致直接报错。生成 `public/data/books/verbs-irregular.json`（4 组 / 72 词）。
+- `public/data/books/index.json`：新增第五条 `verbs-irregular`，
+  `categoryLabel="全部变化型"`、`verbFormsEnabled=true`、`verbQuizEnabled=true`、`order=5`。
+- `components/BloomApp.jsx`：
+  - `FALLBACK_BOOKS` 补第五条（清单加载失败时仍能用）。
+  - 新增可复用 `VerbForms` 组件：原形 / 过去式 / 过去分词三格并列，标注用法场景
+    （一般现在时 / 一般过去时 / 被动语态·完成时），同形项标「同原形」。
+    接入**词典库词卡、沉浸学习卡、记忆卡背面、收藏夹词卡**；其余四本词书无 `past` 字段 → 零影响。
+  - 测验新增两种题型：`past-to-base`（看过去式选原形）、`pp-to-past`（看过去分词选过去式）。
+    选项取同组其它动词的**原形**，题干取形态值，避免形态值与原形混在一起产生歧义。
+  - **题型按配额均衡分配**（`buildModePlan`）再打乱：原先逐题随机抽取会让整组题可能全是中英互测、
+    三态题一道都没有；现在每种题型按比例必出现。
+- `app/globals.css`：新增 `.verb-forms` / `.verb-form` 系列样式，视觉沿用既有 `.badge` 语义标签语言
+  （柔和纯色底、无渐变、无高饱和色块）；紧凑模式（词典库 / 记忆卡）用金色小圆点代替「同原形」徽章，
+  避免窄格里换行。书卡片描述加 `-webkit-line-clamp: 3` 并收紧 padding，让五本书仍能一屏看完。
+- `init.sh`：幂等校验由五份扩到**六份**（含 `books/verbs-irregular.json`）。
+- `scripts/check_books_ui.mjs`：断言由 102 项扩到 **124 项**，新增第五本书全链路断言
+  （弹框首屏 / 三态面板 / 三态题实际出现 / 进度分桶独立 / 暗色移动端）。
+
+### 验证证据
+- `npm run catalog`：`verbs-irregular: groups=4 words=72 categories=[('ABB',31),('ABC',28),('AAA',10),('ABA',3)]`；
+  前四本词书 JSON 字节不变。
+- `node scripts/check_books_ui.mjs`：**124/124 通过**（五书弹框首屏无需滚动 / 每卡三格形态 /
+  三态题实际出现且选项均为原形单词 / 进度分桶独立 / v2 迁移 / 暗色移动端 / 无 JS 异常）；
+  截图 `shots/book-picker/01、05i–05k` 复核通过。
+- `node scripts/check_migration.mjs`：6/6；`node scripts/check_flash_mastered.mjs`：30/30。
+- `CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh`：六份词书数据一致 + build + out/ 重导出通过。
+
+### 顺带修掉的两个真实问题
+1. **回归脚本端口撞车**：上一次运行的 Chrome 子进程未完全退出，仍占着固定调试端口 9341；
+   新一轮脚本连到旧实例（带着上一轮 localStorage），表现为 77/124 的大面积假失败。
+   改为**按时间戳动态分配端口** + 退出时 `taskkill /T` 杀整个进程树。
+2. **五本书放不进选书弹框首屏**：书卡片描述过长把卡片撑到 310–344px，弹框内容溢出 58px。
+   描述限 3 行 + 收紧卡片 padding 后，`scrollHeight === clientHeight`，末卡底边 793 < 弹框底边 820。
+
+### 本次会话修改的文件
+- 新增：`docs/不规则动词表.md`、`public/data/books/verbs-irregular.json`
+- 修改：`scripts/build_books.py`、`scripts/check_books_ui.mjs`、`init.sh`、`components/BloomApp.jsx`、
+  `app/globals.css`、`public/data/books/index.json`、`feature_list.json`、`progress.md`、`AGENTS.md`、`README.md`
+- 生成：`out/` 重新静态导出
+- 未改：`components/userStorage.mjs`、`scripts/check_migration.mjs`、前四本词书 JSON

@@ -10,6 +10,7 @@
     books/words-4449.json        你还在背单词吗（4449 词）
     books/words-freq.json        真题单词频率统计（6649 词 / 4 档 57 组）
     books/phrases-freq.json      真题短语频率统计（463 条 + 形近易混补充 26 条）
+    books/verbs-irregular.json    不规则动词表（72 词 / 4 种变化型）
     books/index.json             词书清单（前端只先取这份，再按选择拉对应词书）
 
 原 3500 词书已下架，不再进入清单与构建产物；其源文件（docs/2027专升本零基础3500词汇.md、
@@ -27,12 +28,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 MD_PHRASES = os.path.join(ROOT, "docs", "专升本真题核心词组.md")
 MD_4449 = os.path.join(ROOT, "docs", "2027专升本英语你还在背单词吗.md")
+MD_IRREGULAR = os.path.join(ROOT, "docs", "不规则动词表.md")
 WORDS_FREQ_SRC = os.path.join(ROOT, "docs", "真题单词频率统计.json")
 PHRASES_FREQ_SRC = os.path.join(ROOT, "docs", "真题短语频率统计.json")
 PHRASES_CONFUSABLE_SRC = os.path.join(ROOT, "docs", "真题短语形近易混.json")
 
 PAGE_RE = re.compile(r"^##\s+第\s*(\d+)\s*页\s*·\s*(\d+)\s*[–\-—]\s*(\d+)\s*$")
 GROUP_RE_4449 = re.compile(r"^##\s+第\s*(\d+)\s*组\s*·\s*(\d+)\s*[–\-—]\s*(\d+)\s*$")
+GROUP_RE_VERBS = re.compile(r"^##\s+第\s*(\d+)\s*组\s*·\s*(.+?)\s*$")
 ROW_RE = re.compile(r"^\|\s*(\d+)\s*\|")
 APPENDIX_RE = re.compile(r"^##\s+附录\s*A")
 TAG_RE = re.compile(r"^\s*([a-z]+)\.")
@@ -233,6 +236,115 @@ def parse_words_4449(md_path):
         raise SystemExit("组分节数应为 23，实际 %d" % len(collections))
     if [c["wordCount"] for c in collections] != [200] * 22 + [49]:
         raise SystemExit("分组词数异常: %s" % [c["wordCount"] for c in collections])
+    return collections, words
+
+
+# ---------------------------------------------------------------------------
+# 不规则动词书（docs/不规则动词表.md，源自 docs/不规则动词表（竖版）.docx）
+# ---------------------------------------------------------------------------
+# 四种变化型：AAA（三态同形）/ ABB（过去式=过去分词）/ ABC（三态各不相同）/ ABA（原形=过去分词）
+VERB_PATTERNS = [
+    ("AAA", "AAA 型 · 三态同形"),
+    ("ABB", "ABB 型 · 过去式与过去分词同形"),
+    ("ABC", "ABC 型 · 三态各不相同"),
+    ("ABA", "ABA 型 · 原形与过去分词同形"),
+]
+VERB_COUNT = 72
+VERB_GROUP_COUNTS = [10, 31, 28, 3]
+
+
+def parse_irregular_verbs(md_path):
+    """解析 5 列表格：# / 中文 / 原形 / 过去式 / 过去分词。附录 A 之后一律不读。
+
+    正文按变化型分节（第 1–4 组：AAA / ABB / ABC / ABA），每条除常规字段外额外带
+    past / pastParticiple / pattern，用于前端「三态对照面板」与三态互测题型。
+    释义字段给出「中文 + 形态说明」，让这张表在现有卡片结构里也能读懂。"""
+    with io.open(md_path, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+
+    collections = []
+    words = []
+    group = None
+    seen = set()
+
+    for line_no, raw in enumerate(lines, 1):
+        line = raw.strip()
+        if APPENDIX_RE.match(line):
+            break
+        m = GROUP_RE_VERBS.match(line)
+        if m:
+            number = int(m.group(1))
+            title = m.group(2).strip()
+            key = title.split()[0] if title else ""
+            if key not in [p[0] for p in VERB_PATTERNS]:
+                raise SystemExit("第 %d 行：未知的变化型分组「%s」" % (line_no, title))
+            group = {
+                "id": "verb-%02d" % number,
+                "title": line[3:].strip(),
+                "sortOrder": len(collections),
+                "wordCount": 0,
+                "range": [0, 0],
+                "pattern": key,
+            }
+            collections.append(group)
+            continue
+        if not ROW_RE.match(line):
+            continue
+
+        parts = line.split("|")
+        if len(parts) != 7:
+            raise SystemExit("第 %d 行：不规则动词表列数异常（%d 段）: %s" % (line_no, len(parts), line[:120]))
+        number = int(parts[1].strip())
+        zh = tidy(parts[2])
+        base = tidy(parts[3])
+        past = tidy(parts[4])
+        past_participle = tidy(parts[5])
+
+        if number in seen:
+            raise SystemExit("第 %d 行：编号 %d 重复" % (line_no, number))
+        seen.add(number)
+        if group is None:
+            raise SystemExit("第 %d 行：词条出现在任何组标题之前" % line_no)
+        if not zh or not base or not past or not past_participle:
+            raise SystemExit("第 %d 行：中文 / 原形 / 过去式 / 过去分词 有空列" % line_no)
+        if not re.match(r"^[a-z]+$", base):
+            raise SystemExit("第 %d 行：原形不是小写单词: %s" % (line_no, base))
+
+        key = group["pattern"]
+        if key == "AAA" and not (base == past == past_participle):
+            raise SystemExit("第 %d 行：AAA 型三种形态应相同: %s / %s / %s" % (line_no, base, past, past_participle))
+        if key == "ABB" and not (past == past_participle and base != past):
+            raise SystemExit("第 %d 行：ABB 型应「过去式=过去分词≠原形」: %s / %s / %s" % (line_no, base, past, past_participle))
+        if key == "ABC" and len({base, past, past_participle}) != 3:
+            raise SystemExit("第 %d 行：ABC 型三种形态应各不相同: %s / %s / %s" % (line_no, base, past, past_participle))
+        if key == "ABA" and not (base == past_participle and base != past):
+            raise SystemExit("第 %d 行：ABA 型应「原形=过去分词≠过去式」: %s / %s / %s" % (line_no, base, past, past_participle))
+
+        group["range"] = [group["range"][0] or number, number]
+        words.append({
+            "id": number,
+            "number": number,
+            "word": base,
+            "meaning": zh,
+            "category": key,
+            "collectionId": group["id"],
+            "collectionTitle": group["title"],
+            "past": past,
+            "pastParticiple": past_participle,
+            "pattern": key,
+        })
+        group["wordCount"] += 1
+
+    expected = list(range(1, VERB_COUNT + 1))
+    if [w["number"] for w in words] != expected:
+        missing = [n for n in expected if n not in seen]
+        raise SystemExit("不规则动词编号不连续，缺失: %s" % missing[:20])
+    if len(collections) != len(VERB_PATTERNS):
+        raise SystemExit("不规则动词分组数应为 %d，实际 %d" % (len(VERB_PATTERNS), len(collections)))
+    if [c["wordCount"] for c in collections] != VERB_GROUP_COUNTS:
+        raise SystemExit("不规则动词分组词数异常: %s" % [c["wordCount"] for c in collections])
+    if [c["pattern"] for c in collections] != [p[0] for p in VERB_PATTERNS]:
+        raise SystemExit("不规则动词分组顺序异常: %s" % [c["pattern"] for c in collections])
     return collections, words
 
 
@@ -468,6 +580,7 @@ def build(out_root):
     words_4449_path = os.path.join(out_root, "books", "words-4449.json")
     words_freq_path = os.path.join(out_root, "books", "words-freq.json")
     phrases_freq_path = os.path.join(out_root, "books", "phrases-freq.json")
+    verbs_irregular_path = os.path.join(out_root, "books", "verbs-irregular.json")
     index_path = os.path.join(out_root, "books", "index.json")
 
     # 1) 真题词组书
@@ -510,7 +623,17 @@ def build(out_root):
         "words": words_pf,
     })
 
-    # 5) 词书清单（前端唯一入口，元信息由这里统一提供；3500 词书已下架，不再列入）
+    # 5) 不规则动词表（72 词 / 4 种变化型）
+    collections_vi, words_vi = parse_irregular_verbs(MD_IRREGULAR)
+    write_json(verbs_irregular_path, {
+        "catalogIdVersion": 2,
+        "bookId": "verbs-irregular",
+        "source": os.path.basename(MD_IRREGULAR),
+        "collections": collections_vi,
+        "words": words_vi,
+    })
+
+    # 6) 词书清单（前端唯一入口，元信息由这里统一提供；3500 词书已下架，不再列入）
     index = {
         "manifestVersion": 1,
         "defaultBookId": "phrases-764",
@@ -577,6 +700,24 @@ def build(out_root):
                 "order": 4,
                 "startFromFirst": True,
             },
+            {
+                "id": "verbs-irregular",
+                "name": "专升本英语 · 不规则动词表",
+                "shortName": "不规则动词",
+                "subtitle": "AAA / ABB / ABC / ABA 四型对照",
+                "description": "72 个必背不规则动词，按 AAA（三态同形）、ABB（过去式=过去分词）、ABC（三态各不相同）、ABA（原形=过去分词）四种变化型分组；每条并列三态，背形态不如背规律。",
+                "dataUrl": "/data/books/verbs-irregular.json",
+                "wordCount": len(words_vi),
+                "collectionCount": len(collections_vi),
+                "hasSections": False,
+                "spellingEnabled": True,
+                "categoryLabel": "全部变化型",
+                "accent": "gold",
+                "order": 5,
+                "startFromFirst": True,
+                "verbFormsEnabled": True,
+                "verbQuizEnabled": True,
+            },
         ],
     }
     write_json(index_path, index)
@@ -597,6 +738,10 @@ def build(out_root):
     for w in words_pf:
         cats_pf[w["category"]] = cats_pf.get(w["category"], 0) + 1
     print("phrases-freq: units=%d words=%d categories=%s" % (len(collections_pf), len(words_pf), sorted(cats_pf.items(), key=lambda kv: -kv[1])))
+    cats_vi = {}
+    for w in words_vi:
+        cats_vi[w["category"]] = cats_vi.get(w["category"], 0) + 1
+    print("verbs-irregular: groups=%d words=%d categories=%s" % (len(collections_vi), len(words_vi), sorted(cats_vi.items(), key=lambda kv: -kv[1])))
     print("manifest: %s" % ", ".join("%s(%d)" % (b["id"], b["wordCount"]) for b in index["books"]))
     print("output: %s" % out_root)
 

@@ -982,6 +982,102 @@ select.field {
 .badge.s-learning { background: #e8eef0; color: #5f7d8c; }
 .badge.s-review { background: var(--gold-soft); color: var(--accent-ink-gold); }
 .badge.s-mastered { background: #e7ede4; color: var(--accent-ink-green); }
+
+/* 三态对照面板（不规则动词书）：原形 / 过去式 / 过去分词三格并列
+   视觉沿用既有 .badge 语义标签语言——柔和纯色底、无渐变、无高饱和色块 */
+.verb-forms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 2px;
+}
+.verb-form {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--chip-bg);
+  border: 1px solid var(--hairline);
+  min-width: 0;
+}
+.verb-form-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.verb-form-value {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--ink-1);
+  font-family: Georgia, "Times New Roman", serif;
+  overflow-wrap: anywhere;
+}
+.verb-form-usage {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-4);
+}
+/* 紧凑模式：词典库词卡 / 记忆卡背面，字号收紧避免挤爆卡片 */
+.verb-forms.compact {
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.verb-forms.compact .verb-form {
+  padding: 7px 6px;
+  border-radius: 12px;
+  text-align: center;
+}
+.verb-forms.compact .verb-form-head {
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  flex-wrap: nowrap;
+}
+.verb-forms.compact .verb-form-head .badge {
+  padding: 2px 6px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.verb-forms.compact .verb-form-value {
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.verb-forms.compact .verb-form-usage {
+  display: none;
+}
+/* 紧凑模式用一个小圆点代替「同原形」徽章，避免窄格里换行 */
+.verb-form-same {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--gold);
+  flex: 0 0 auto;
+}
+@media (max-width: 720px) {
+  .verb-forms {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .verb-forms.compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .verb-forms.compact .verb-form-usage {
+    display: none;
+  }
+}
+
+/* 三态互测题型：题干前的形态标签 + 大号形态值 */
+.verb-quiz-label {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.verb-quiz-prompt {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: 0.02em;
+}
 .pagination {
   display: flex;
   flex-wrap: wrap;
@@ -2083,6 +2179,8 @@ body.quiz-custom-cursor * { cursor: none !important; }
   text-align: left;
   color: var(--ink-2);
   min-height: 0;
+  padding: 18px 20px;
+  gap: 9px;
   transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.18s ease, border-color 0.18s ease;
 }
 .book-card:hover {
@@ -2105,7 +2203,15 @@ body.quiz-custom-cursor * { cursor: none !important; }
   line-height: 1.5;
 }
 .book-current { font-style: normal; } /* 形状与配色全部来自 .badge */
-.book-card-desc { font-size: 13px; line-height: 1.7; } /* 颜色来自 .muted */
+.book-card-desc {
+  font-size: 13px;
+  line-height: 1.7; /* 颜色来自 .muted */
+  /* 描述最多 3 行：五本词书仍能在一屏内看完，卡片不会被长文案撑高 */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .book-card-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .book-progress-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
 .book-progress-row .path-bar { flex: 1; background: var(--pink-soft); }
