@@ -209,6 +209,17 @@
       ],
       "status": "done",
       "evidence": "npm run catalog：core-words: units=2 words=878 categories=[名词229,单词220,词组205,动词129,形容词81,副词11,介词3]，其余五本词书 JSON 字节不变；node scripts/check_books_ui.mjs 143/143 通过（修复上次会话未验证的两处断言：记忆卡正面本无 .flip-meaning，改为翻面后断言背面释义；笔记提示只挂在带 hint 的词条上 41/878，改为逐张后翻定位；另补书卡计数断言 5→6）；node scripts/check_migration.mjs 6/6；node scripts/check_flash_mastered.mjs 30/30；CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh 七份数据幂等 + 构建通过，out/ 已重新导出"
+    },
+    {
+      "id": "feat-022",
+      "name": "词义辨析选项词频补充进两本词频书",
+      "description": "解析 docs/26真题词义辨析选项词频表.xlsx（948 条，经表格引擎导出为 docs/真题词义辨析选项词频.json，行数 / 排名连续性 / 词频总和 1132 三重校验）；build_books.py 新增词义辨析差集补充：清洗畸形词条（分号合并拆分、括号残留归一、笔误修正）、原形 / 词组归并后与四本词书比对，缺的 16 个单词并入 words-freq 尾部「词义辨析补充」组（编号 6650 起）、35 条短语并入 phrases-freq 尾部（编号 490 起，新增「词义辨析补充」分类）；清单计数与描述同步",
+      "dependencies": [
+        "feat-018",
+        "feat-021"
+      ],
+      "status": "done",
+      "evidence": "docs/真题词义辨析选项词频.json：948 条 / 排名 1–948 连续 / 词频总和 1132 / 结构校验 0 异常（表格引擎导出 + 上下文转写，index.md 留痕）；npm run catalog：words-freq 58 单元 / 6665 词（补充 16 词，编号 6650–6665）、phrases-freq 15 单元 / 524 条（补充 35 条，编号 490–524），其余四本词书 JSON 字节不变；node scripts/check_books_ui.mjs 146/146 通过（书卡 6665/58 与 524/15 / 五档学习路径 / 词集与分类下拉含词义辨析补充 / 形近易混 26 不变 / v2 迁移 / 暗色移动端 / 无 JS 异常）；node scripts/check_migration.mjs 6/6；node scripts/check_flash_mastered.mjs 30/30；CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh 七份数据幂等 + 构建通过，out/ 已重新导出"
     }
   ]
 }

@@ -328,3 +328,55 @@
 - 修改：`scripts/build_books.py`、`scripts/check_books_ui.mjs`、`init.sh`、`components/BloomApp.jsx`、
   `public/data/books/index.json`、`feature_list.json`、`progress.md`、`AGENTS.md`、`README.md`、`assets/readme/hero.svg`、`assets/readme/pipeline.svg`
 - 未改：`components/userStorage.mjs`、`scripts/check_migration.mjs`、前五本词书 JSON
+
+## feat-022 会话（2026-12-30）
+
+### 目标
+用户提供 `docs/26真题词义辨析选项词频表.xlsx`（20 省 283 题 × 4 选项词频，948 条），要求扫描词频，
+把「单词与短语」两本词频书里没有的内容补充进去。
+
+### 数据提取
+- 表格读取 / 校验走表格子代理（引擎只读，源表零修改）：948 行、排名 1–948 连续、词频总和 1132、最大 6 / 最小 1。
+- 导出为 `docs/真题词义辨析选项词频.json`（title / columns / rows，引擎读 + 上下文转写，
+  其中一行转写损坏「邻龙江」按第二份报告修复，修复后三重校验 + 行级结构 / 省份数一致性全部通过）。
+
+### 改动
+- `scripts/build_books.py`：
+  - 新增词义辨析段：`parse_discrimination()`（948 / 排名连续 / 词频总和 1132 三重校验）、
+    `discrimination_entries()`（清洗：分号合并格按「、」拆两条、`in](d.in) case of` / `instead of [` 归一、
+    `taking the lend → taking the lead` 笔误修正、`comple`（complete 笔误）跳过）、
+    `discrimination_supplement()`（与四本词书三层差集：精确形 → 原形归并（不规则表 + 常见后缀）→
+    短语首词归并整条词组与单词书收录）、`append_discrimination_words / phrases`（尾部追加组）；
+  - 写盘顺序调整：两本词频书 JSON 改在补充追加之后写盘；
+  - `DISCRIM_SUPPLEMENT_WORDS=16 / PHRASES=35` 回归锚，数量漂移时构建显式报错；
+  - 清单描述去掉硬编码总数，改述「尾部另补词义辨析选项高频词 / 短语」。
+- `scripts/check_books_ui.mjs`：断言更新为六书 146 项（书卡 6665/58 与 524/15、五档学习路径、
+  词集 / 分类下拉含「词义辨析补充」、清除筛选 524、头注释补词义辨析）。
+- `AGENTS.md` / `README.md` / `assets/readme/*.svg` 同步：words-freq 6,665 词 / 58 组、phrases-freq 524 条 / 15 组、
+  全站 13,352 条；README 词库是怎么来的新增「词义辨析选项补充」段。
+- 另：接手收尾上一会话遗留的核心词书工作并单独提交（feat-021，`7f2c25b`）。
+
+### 补充明细
+- 单词 16 个（编号 6650–6665）：across / addictive / affirmative / animated / Chinese / English / French /
+  impolitely / longan / novelty / reportedly / Russian / stimulation / stomachache / vaguely / worryingly；
+- 短语 35 条（编号 490–524）：hand on、a matter、be made、be used、bring with、catch sight、come of、
+  die down、die of、end up、find in、find up、fly into a rage、fly around、get ahead、get in touch、
+  goji berry、hand up、hang around、keep away、keep track、kill time、listen to、make up to、make use、
+  regard as、retire from、return in、run away、speak for itself、take part in、take the lead、
+  talk about、talk back、work hard；
+- 其余 897 条（含分号拆分后的词条）已被四本词书以精确形 / 原形 / 词组覆盖，不重复加入。
+
+### 验证证据
+- `npm run catalog`：`discrimination: supplement words=16 phrases=35`；words-freq 58 单元 / 6665 词、
+  phrases-freq 15 单元 / 524 条；phrases-764 / words-4449 / verbs-irregular / core-words JSON 字节不变。
+- `node scripts/check_books_ui.mjs`：**146/146 通过**（五档学习路径 / 频次徽章 / 词集与分类下拉 /
+  形近易混 26 / v2 迁移 / 暗色移动端 / 无 JS 异常）；截图 05d 首页统计 6,665 词 / 58 组人工复核通过。
+- `node scripts/check_migration.mjs` 6/6；`node scripts/check_flash_mastered.mjs` 30/30。
+- `CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh`：七份词书数据一致 + 构建通过，`out/` 已重新导出。
+
+### 本次会话修改的文件
+- 新增：`docs/真题词义辨析选项词频.json`
+- 修改：`scripts/build_books.py`、`scripts/check_books_ui.mjs`、`public/data/books/words-freq.json`、
+  `public/data/books/phrases-freq.json`、`public/data/books/index.json`、`feature_list.json`、`progress.md`、
+  `AGENTS.md`、`README.md`、`assets/readme/hero.svg`、`assets/readme/pipeline.svg`、`session-handoff.md`
+- 未改：`components/BloomApp.jsx`、`components/userStorage.mjs`、phrases-764 / words-4449 / verbs-irregular / core-words JSON

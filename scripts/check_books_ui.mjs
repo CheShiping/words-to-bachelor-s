@@ -1,4 +1,4 @@
-/* 浏览器回归：多词书弹框 / 切换 / 记忆 / 例句 / 频次与提示 / 三态对照与三态互测 / 核心词笔记 / 组件一致性 / 移动端（六词书）。
+/* 浏览器回归：多词书弹框 / 切换 / 记忆 / 例句 / 频次与提示 / 词义辨析补充 / 三态对照与三态互测 / 核心词笔记 / 组件一致性 / 移动端（六词书）。
    依赖：本机 Chrome；先 `npm run build`，再启动 `python -m http.server 8773 --directory out`。
    用法：node scripts/check_books_ui.mjs  —— 截图输出到 shots/book-picker/（已被 .gitignore 忽略） */
 import { spawn, execSync } from "node:child_process";
@@ -223,7 +223,7 @@ await ev(`document.querySelector(".book-switch-btn").click()`);
 await sleep(400);
 check("切换弹框列出第三本书", await ev(`document.querySelectorAll(".book-card")[2]?.textContent.includes("真题单词频率统计")`));
 const card3Text = await ev(`document.querySelectorAll(".book-card")[2]?.textContent`);
-check("第三本书卡显示 6649 条 / 57 个词集", card3Text?.includes("6649 条") && card3Text?.includes("57 个词集"), card3Text?.replace(/\s+/g, " ").slice(0, 120));
+check("第三本书卡显示 6665 条 / 58 个词集", card3Text?.includes("6665 条") && card3Text?.includes("58 个词集"), card3Text?.replace(/\s+/g, " ").slice(0, 120));
 await ev(`document.querySelectorAll(".book-card")[2].click()`);
 await waitFor(`document.querySelector(".sync-status")?.textContent.includes("真题词频")`, 12000);
 await sleep(500);
@@ -232,14 +232,15 @@ const s7 = await stored();
 check("localStorage 记住真题词频书", s7?.activeBookId === "words-freq", String(s7?.activeBookId));
 check("切书软重启回首页（词频书）", await ev(`document.body.dataset.page === "home"`));
 const pathSections = await ev(`JSON.stringify([...document.querySelectorAll(".path-item span")].map(e => e.textContent))`);
-check("词频单词书显示四档学习路径", pathSections === JSON.stringify(["高频词", "中频词", "低频词", "超纲词"]), pathSections);
+check("词频单词书显示五档学习路径（四档 + 词义辨析补充）", pathSections === JSON.stringify(["高频词", "中频词", "低频词", "超纲词", "词义辨析补充"]), pathSections);
 check("首页主按钮从推荐词集开始", (await ev(`document.querySelector(".home-actions .pill.primary")?.textContent`)) === "从推荐词集开始");
 check("首页推荐词集为高频第一组", (await ev(`document.querySelector(".latest-title")?.textContent`)) === "高频词 · 第 1–120 词");
 await shot("05d-words-freq-home.png");
 
 await go("library");
 const countWF = await ev(`document.querySelector(".count")?.textContent`);
-check("词典库显示 57 组词集 / 6649 条", countWF?.includes("57 组词集") && countWF?.includes("6649"), countWF?.trim());
+check("词典库显示 58 组词集 / 6665 条", countWF?.includes("58 组词集") && countWF?.includes("6665"), countWF?.trim());
+check("词频单词书词集下拉含词义辨析补充组", await ev(`[...document.querySelectorAll('select[aria-label="按词集筛选"] option')].some(o => o.textContent.includes("词义辨析补充 · 第 6650–6665 词"))`));
 check("词频单词书首词为 people", (await ev(`document.querySelector(".word-card h3")?.textContent`)) === "people");
 const wfBadges = await ev(`document.querySelector(".word-card .badges")?.textContent`);
 check("单词词频卡展示真题频次", wfBadges?.includes("真题 2851 次"), wfBadges?.replace(/\s+/g, " "));
@@ -271,7 +272,7 @@ await ev(`document.querySelector(".book-switch-btn").click()`);
 await sleep(400);
 check("切换弹框列出第四本书", await ev(`document.querySelectorAll(".book-card")[3]?.textContent.includes("真题短语频率统计")`));
 const card4Text = await ev(`document.querySelectorAll(".book-card")[3]?.textContent`);
-check("第四本书卡显示 489 条 / 14 个词集", card4Text?.includes("489 条") && card4Text?.includes("14 个词集"), card4Text?.replace(/\s+/g, " ").slice(0, 130));
+check("第四本书卡显示 524 条 / 15 个词集", card4Text?.includes("524 条") && card4Text?.includes("15 个词集"), card4Text?.replace(/\s+/g, " ").slice(0, 130));
 await ev(`document.querySelectorAll(".book-card")[3].click()`);
 await waitFor(`document.querySelector(".sync-status")?.textContent.includes("短语词频")`, 12000);
 await sleep(500);
@@ -283,9 +284,11 @@ check("短语词频首页推荐第一组", (await ev(`document.querySelector(".l
 
 await go("library");
 const countPF = await ev(`document.querySelector(".count")?.textContent`);
-check("词典库显示 14 组词集 / 489 条", countPF?.includes("14 组词集") && countPF?.includes("489"), countPF?.trim());
+check("词典库显示 15 组词集 / 524 条", countPF?.includes("15 组词集") && countPF?.includes("524"), countPF?.trim());
 check("短语词频分类标签为「全部分类」", await ev(`document.querySelector('select[aria-label="按分类筛选"] option')?.textContent === "全部分类"`));
 check("短语词频分类含动词短语与形近易混", await ev(`(() => { const opts = [...document.querySelectorAll('select[aria-label="按分类筛选"] option')].map(o => o.textContent); return opts.includes("动词短语") && opts.includes("形近易混短语"); })()`));
+check("短语词频分类含词义辨析补充", await ev(`[...document.querySelectorAll('select[aria-label="按分类筛选"] option')].some(o => o.textContent === "词义辨析补充")`));
+check("短语词频词集下拉含词义辨析补充组", await ev(`[...document.querySelectorAll('select[aria-label="按词集筛选"] option')].some(o => o.textContent.includes("词义辨析补充 · 第 490–524 条"))`));
 check("短语词频首条为 come to", (await ev(`document.querySelector(".word-card h3")?.textContent`)) === "come to");
 const pfBadges = await ev(`document.querySelector(".word-card .badges")?.textContent`);
 check("短语词频卡展示真题频次", pfBadges?.includes("真题 203 次"), pfBadges?.replace(/\s+/g, " "));
@@ -295,7 +298,7 @@ const extraCount = await ev(`document.querySelector(".count")?.textContent`);
 check("形近易混补充筛选到 26 条", extraCount?.includes("筛选到 26 个单词"), extraCount?.trim());
 await ev(`document.querySelector(".filters .pill").click()`);
 await sleep(350);
-check("清除筛选后回到全部 489 条", (await ev(`document.querySelector(".count")?.textContent`))?.includes("筛选到 489 个单词"));
+check("清除筛选后回到全部 524 条", (await ev(`document.querySelector(".count")?.textContent`))?.includes("筛选到 524 个单词"));
 await shot("05g-phrases-freq-library.png");
 
 await go("study");

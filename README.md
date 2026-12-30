@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Next.js-15-b56f82?style=flat-square" alt="Next.js 15">
   <img src="https://img.shields.io/badge/React-19-b56f82?style=flat-square" alt="React 19">
   <img src="https://img.shields.io/badge/%E9%9D%99%E6%80%81%E5%AF%BC%E5%87%BA-out%2F-b56f82?style=flat-square" alt="静态导出到 out/">
-  <img src="https://img.shields.io/badge/%E5%85%AD%E8%AF%8D%E4%B9%A6-13%2C301%20%E6%9D%A1-b56f82?style=flat-square" alt="六词书，共 13,301 条">
+  <img src="https://img.shields.io/badge/%E5%85%AD%E8%AF%8D%E4%B9%A6-13%2C352%20%E6%9D%A1-b56f82?style=flat-square" alt="六词书，共 13,352 条">
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@
 ## 能做什么
 
 - **六词书** —— 首次打开先选一本，浏览器自动记住；顶栏随时切换，每本书的进度、收藏与复习排期各自独立保留（原 3500 词书已下架）。
-- **词典库** —— 真题词组书 764 条 / 39 页；4449 词书 4,449 词 / 23 组；真题单词频率统计 6,649 词 / 4 档 57 组；真题短语频率统计 489 条 / 14 组（含 26 条形近易混补充）；不规则动词表 72 词 / 4 种变化型；核心词笔记 878 词 / 2 单元；支持按词集、词性 / 分类、状态筛选与搜索、排序、分页。
+- **词典库** —— 真题词组书 764 条 / 39 页；4449 词书 4,449 词 / 23 组；真题单词频率统计 6,665 词 / 4 档 58 组（含词义辨析补充）；真题短语频率统计 524 条 / 15 组（含 26 条形近易混与 35 条词义辨析补充）；不规则动词表 72 词 / 4 种变化型；核心词笔记 878 词 / 2 单元；支持按词集、词性 / 分类、状态筛选与搜索、排序、分页。
 - **沉浸学习** —— 一次只面对一个词：大字与释义（词组书配英文例句与中文译文；词频书展示真题出现频次，短语词频书附用法提示，不规则动词书并列三态），配 `学习 / 待复习 / 已掌握` 三档状态。
 - **记忆卡片** —— 点击翻面，左右滑动换卡；可单独按词集或状态抽卡，待复习的词可一键标为「已掌握」。
 - **记忆测试** —— 看释义选单词、看单词选释义、拼写填空三种题型混合出题（词组书与短语词频书只出中英互测，不规则动词书另加「看过去式选原形 / 看过去分词选过去式」三态互测），答完给错题清单。
@@ -52,7 +52,7 @@
   <img src="./assets/readme/pipeline.svg" width="100%" alt="数据流：docs 下的词表 Markdown / 词频 JSON 经 build_books.py 解析清洗，生成五本词书与清单，再由 Next.js 静态导出到 out">
 </p>
 
-`scripts/build_books.py` 把 `docs/` 下的六份源数据解析成六本词书与一份清单，确定性可复现；`init.sh` 会重新生成后逐文件 diff 做幂等校验。
+`scripts/build_books.py` 把 `docs/` 下的七份源数据解析成六本词书与一份清单，确定性可复现；`init.sh` 会重新生成后逐文件 diff 做幂等校验。
 
 **专升本真题核心词组** 由 `parse_phrases()` 解析 `docs/专升本真题核心词组.md` 的 4 列表格：
 
@@ -75,7 +75,8 @@
 - 共 **6,649 词**：大纲内 4,140 词（高频 ≥50 次 1,200、中频 20–49 次 860、低频 1–19 次 2,080）+ 超纲 2,509 词；
 - 四档按 **每 120 词一组**切分，共 57 组（高频 10 / 中频 8 / 低频 18 / 超纲 21），组内按真题频次从高到低；
 - 全书连续编号 1–6,649，频次写入 `freq` 字段，页面以「真题 N 次」徽章展示；首条释义的词性标签派生 16 类分类；
-- 释义中的换行义项合并成中文分号；四档分区写入 `section`，首页「长期学习路径」按四档显示进度。
+- 释义中的换行义项合并成中文分号；四档分区写入 `section`，首页「长期学习路径」按四档显示进度；
+- 尾部另补「词义辨析补充」组（见下），编号顺延至 6,650 起，首页路径多出第五档。
 
 **真题短语频率统计** 由 `parse_phrases_freq()` 解析 `docs/真题短语频率统计.json` 与 `docs/真题短语形近易混.json`：
 
@@ -83,6 +84,18 @@
 - 第五部分 37 组形近易混里未被主表收录的 **26 条**单独成「形近易混短语」补充组，去重后共 **489 条 / 14 组**；
 - 频次写入 `freq`，用法提示写入可选 `hint`，在学习卡与记忆卡背面以「提示：」展示；
 - 短语书不出拼写题；词频书支持拼写题；清单用 `startFromFirst` 标记让首页从第一组（高频词 / 动词短语）开始推荐。
+
+**词义辨析选项补充** 由 `parse_discrimination()` + `discrimination_supplement()` 解析 `docs/真题词义辨析选项词频.json`
+（转自 `docs/26真题词义辨析选项词频表.xlsx`，20 省 283 题 × 4 选项）：
+
+- 源表 948 条（词频总和 1,132）逐条清洗：分号合并格拆成两条、括号 / 方括号残留归一、
+  笔误修正（`taking the lend → taking the lead`）、`comple`（complete 的笔误）跳过；
+- 与既有四本词书做**差集**：精确形、原形归并（不规则表 + 常见后缀）、短语首词归并整条词组三层判定，
+  已收录的 897 条不重复加入，避免同一词两份进度；
+- 缺的 **16 个单词**（across、addictive、Chinese、crises→按原形归并等）并入词频单词书尾部「词义辨析补充」组，
+  编号顺延 6,650–6,665；缺的 **35 条短语**（hand on、take part in、listen to、die down 等）并入短语书尾部，
+  首词归并到原形（regarded as → regard as），编号顺延 490–524，分类「词义辨析补充」；
+- 补充数量写进 `DISCRIM_SUPPLEMENT_*` 回归锚，源数据或归并规则变化时构建会显式报错提醒同步。
 
 **不规则动词表** 由 `parse_irregular_verbs()` 解析 `docs/不规则动词表.md`（转自 `docs/不规则动词表（竖版）.docx`）的 5 列表格：
 
@@ -133,8 +146,8 @@ node scripts/check_migration.mjs     # 改动进度存储后跑一次回归（6 
 ```text
 public/data/books/phrases-764.json      真题核心词组（764 条）
 public/data/books/words-4449.json       你还在背单词吗（4,449 词）
-public/data/books/words-freq.json       真题单词频率统计（6,649 词 / 57 组）
-public/data/books/phrases-freq.json     真题短语频率统计（489 条 / 14 组）
+public/data/books/words-freq.json       真题单词频率统计（6,665 词 / 58 组）
+public/data/books/phrases-freq.json     真题短语频率统计（524 条 / 15 组）
 public/data/books/verbs-irregular.json  不规则动词表（72 词 / 4 种变化型）
 public/data/books/core-words.json       核心词笔记（878 词 / 2 单元）
 public/data/books/index.json            词书清单（元信息 + 能力开关 + dataUrl）
@@ -164,7 +177,7 @@ npm run build
 app/                 页面与全局样式（App Router）
 components/          BloomApp.jsx（应用主体）、userStorage.mjs（进度分桶与 v2→v3 迁移）
 public/data/         books/（六本词书 JSON 与 index.json 清单）
-docs/                六本词书的源数据（Markdown / JSON / TXT）+ 归档的 3500 词表
+docs/                六本词书的源数据（Markdown / JSON / TXT / XLSX 导出）+ 归档的 3500 词表
 scripts/             build_books.py（多词书管线）、check_migration.mjs、check_books_ui.mjs 等
 assets/readme/       README 配图（SVG + WebP）
 out/                 npm run build 的静态产物

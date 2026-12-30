@@ -8,8 +8,8 @@
 
     books/phrases-764.json       专升本真题核心词组（764 条）
     books/words-4449.json        你还在背单词吗（4449 词）
-    books/words-freq.json        真题单词频率统计（6649 词 / 4 档 57 组）
-    books/phrases-freq.json      真题短语频率统计（463 条 + 形近易混补充 26 条）
+    books/words-freq.json        真题单词频率统计（6649 词 / 4 档 57 组 + 词义辨析补充组）
+    books/phrases-freq.json      真题短语频率统计（463 条 + 形近易混补充 26 条 + 词义辨析补充组）
     books/verbs-irregular.json    不规则动词表（72 词 / 4 种变化型）
     books/core-words.json         核心词（个人笔记 / 2 单元 / 含用法提示）
     books/index.json             词书清单（前端只先取这份，再按选择拉对应词书）
@@ -711,6 +711,38 @@ FREQ_PHRASE_CATS = [
 FREQ_PHRASE_EXTRA_CAT = "形近易混短语"
 FREQ_PHRASE_EXTRA_COUNT = 26
 
+# ---------------------------------------------------------------------------
+# 词义辨析选项词频（docs/真题词义辨析选项词频.json，源自 docs/26真题词义辨析选项词频表.xlsx，
+# 20 省 283 题 × 4 选项；由表格引擎导出，导出时已校验行数 / 排名连续 / 词频总和）
+# ---------------------------------------------------------------------------
+DISCRIM_SRC = os.path.join(ROOT, "docs", "真题词义辨析选项词频.json")
+DISCRIM_ROWS = 948
+DISCRIM_FREQ_SUM = 1132
+# 源表畸形词条清洗：括号 / 方括号残留归一，笔误修正
+DISCRIM_NORMALIZE = {
+    "in](d.in) case of": "in case of",
+    "instead of [": "instead of",
+    "taking the lend": "taking the lead",  # 源表笔误：take the lead
+}
+# complete 的源表笔误，complete 本身已收录，直接跳过
+DISCRIM_SKIP = {"comple"}
+# 语言名等首字母大写词（词书按小写原形统计，专有形容词未收录）
+DISCRIM_CAPITALIZE = {"chinese": "Chinese", "english": "English", "french": "French", "russian": "Russian"}
+# 不规则变形 → 原形（差集比对与补充条目归并用）
+DISCRIM_IRREGULAR = {
+    "took": "take", "understood": "understand", "forgot": "forget", "got": "get",
+    "grown": "grow", "kept": "keep", "made": "make", "told": "tell", "hidden": "hide",
+    "lost": "lose", "spoken": "speak", "written": "write", "shook": "shake",
+    "children": "child", "shelves": "shelf", "did": "do", "doing": "do",
+    "given": "give", "broken": "break", "ran": "run", "died": "die",
+    "held": "hold", "meant": "mean", "sent": "send", "spent": "spend",
+    "built": "build", "felt": "feel", "fell": "fall", "driven": "drive",
+    "crises": "crisis", "analyses": "analysis",
+}
+# 差集补充数量回归锚：源数据或归并规则变化时同步更新
+DISCRIM_SUPPLEMENT_WORDS = 16
+DISCRIM_SUPPLEMENT_PHRASES = 35
+
 
 def normalize_meaning(value):
     """词频源释义用换行分隔多个词性义项；数据层统一成中文分号，与其它词书一致。"""
@@ -907,6 +939,185 @@ def write_json(path, data):
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
 
+def _discrim_lemma_candidates(word):
+    """变形 → 原形候选（不规则表 + 常见后缀规则），供差集比对。"""
+    w = word.lower()
+    cands = []
+    if w in DISCRIM_IRREGULAR:
+        cands.append(DISCRIM_IRREGULAR[w])
+    if w.endswith("ies") and len(w) > 4:
+        cands.append(w[:-3] + "y")
+    if w.endswith("ier") and len(w) > 4:
+        cands.append(w[:-3] + "y")
+    if w.endswith("es") and len(w) > 3:
+        cands.append(w[:-2])
+    if w.endswith("s") and not w.endswith("ss") and len(w) > 2:
+        cands.append(w[:-1])
+    if w.endswith("ied") and len(w) > 4:
+        cands.append(w[:-3] + "y")
+    if w.endswith("ing") and len(w) > 3:
+        cands += [w[:-3], w[:-3] + "e", w[:-4]]
+    if w.endswith("est") and len(w) > 4:
+        cands.append(w[:-3])
+    if w.endswith("ed") and len(w) > 3:
+        cands += [w[:-2], w[:-1], w[:-3]]
+    if w.endswith("er") and len(w) > 3:
+        cands.append(w[:-2])
+    return [c for c in cands if c != w]
+
+
+def _discrim_match_word(word, books):
+    w = word.lower()
+    if w in books:
+        return w
+    for c in _discrim_lemma_candidates(w):
+        if c in books:
+            return c
+    return None
+
+
+def parse_discrimination(json_path):
+    """解析 docs/真题词义辨析选项词频.json（948 条 / 排名连续 / 词频总和 1132）。"""
+    rows = read_json(json_path).get("rows", [])
+    if len(rows) != DISCRIM_ROWS:
+        raise SystemExit("词义辨析词条数应为 %d，实际 %d" % (DISCRIM_ROWS, len(rows)))
+    ranks = [int(r["排名"]) for r in rows]
+    if ranks != list(range(1, DISCRIM_ROWS + 1)):
+        raise SystemExit("词义辨析排名不连续")
+    if sum(int(r["词频(出现次数)"]) for r in rows) != DISCRIM_FREQ_SUM:
+        raise SystemExit("词义辨析词频总和与源表不符（应 %d）" % DISCRIM_FREQ_SUM)
+    return rows
+
+
+def discrimination_entries(rows):
+    """清洗 / 拆分 → [{kind, token, meaning, freq}]。
+
+    分号合并行（源表同一格并了两个选项）拆成两条，释义按「、」顺序对应；
+    对不上时整条释义给第一个词。"""
+    entries = []
+    for r in rows:
+        raw = str(r["单词/短语"]).strip()
+        meaning = tidy(str(r["最常考含义"]))
+        freq = int(r["词频(出现次数)"])
+        if raw in DISCRIM_SKIP:
+            continue
+        raw = DISCRIM_NORMALIZE.get(raw, raw)
+        if ";" in raw:
+            toks = [x.strip() for x in raw.split(";") if x.strip()]
+            parts = [x for x in meaning.split("、") if x.strip()]
+            ms = parts if len(parts) == len(toks) else [meaning] + [""] * (len(toks) - 1)
+            for t, m in zip(toks, ms):
+                entries.append({"kind": "phrase" if " " in t else "word",
+                                "token": t, "meaning": m or meaning, "freq": freq})
+        else:
+            entries.append({"kind": "phrase" if " " in raw else "word",
+                            "token": raw, "meaning": meaning, "freq": freq})
+    return entries
+
+
+def discrimination_supplement(entries, word_known, phrase_known):
+    """与四本词书差集 → (missing_words, missing_phrases)。
+
+    命中判定：精确形；原形归并（不规则表 + 常见后缀）；短语还看首词归并后的整条
+    词组（gives up → give up）与单词书收录（according to 已在 4449 词书）。
+    补充短语首词归并到原形（regarded as → regard as），保持短语书的原形词头风格。"""
+    sup_w, sup_p = [], []
+    for e in entries:
+        tok = e["token"].lower()
+        if e["kind"] == "word":
+            base = DISCRIM_IRREGULAR.get(tok, tok)
+            if _discrim_match_word(base, word_known) is None:
+                sup_w.append({"word": DISCRIM_CAPITALIZE.get(base.lower(), base),
+                              "meaning": e["meaning"], "freq": e["freq"]})
+        else:
+            parts = tok.split()
+            firsts = [parts[0]] + [c for c in _discrim_lemma_candidates(parts[0]) if c != parts[0]]
+            if tok in phrase_known or tok in word_known:
+                continue
+            if any(" ".join([f] + parts[1:]) in phrase_known for f in firsts):
+                continue
+            if parts[0] in word_known:
+                head = parts[0]
+            else:
+                lem = [c for c in _discrim_lemma_candidates(parts[0]) if c in word_known]
+                head = lem[0] if lem else parts[0]
+            sup_p.append({"word": " ".join([head] + parts[1:]),
+                          "meaning": e["meaning"], "freq": e["freq"]})
+
+    def dedupe(items):
+        seen, out = set(), []
+        for it in items:
+            key = it["word"].lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(it)
+        return out
+
+    return dedupe(sup_w), dedupe(sup_p)
+
+
+def append_discrimination_words(collections, words, sup):
+    """补充单词追加成词频书尾部的「词义辨析补充」组（编号顺延，section 单列供首页路径）。"""
+    if not sup:
+        return
+    first = len(words) + 1
+    cid = "discrim-01"
+    ctitle = "词义辨析补充 · 第 %d–%d 词" % (first, first + len(sup) - 1)
+    collections.append({
+        "id": cid,
+        "title": ctitle,
+        "section": "词义辨析补充",
+        "sortOrder": len(collections),
+        "wordCount": len(sup),
+        "range": [first, first + len(sup) - 1],
+    })
+    number = first - 1
+    for it in sup:
+        number += 1
+        meaning = tidy(it["meaning"])
+        words.append({
+            "id": number,
+            "number": number,
+            "word": it["word"],
+            "meaning": meaning,
+            "category": pos_category(meaning, POS_CATEGORY_FREQ),
+            "collectionId": cid,
+            "collectionTitle": ctitle,
+            "section": "词义辨析补充",
+            "freq": int(it["freq"]),
+        })
+
+
+def append_discrimination_phrases(collections, words, sup):
+    """补充短语追加成短语书尾部的「词义辨析补充」组（编号顺延，分类同名）。"""
+    if not sup:
+        return
+    first = len(words) + 1
+    cid = "discrim-01"
+    ctitle = "词义辨析补充 · 第 %d–%d 条" % (first, first + len(sup) - 1)
+    collections.append({
+        "id": cid,
+        "title": ctitle,
+        "sortOrder": len(collections),
+        "wordCount": len(sup),
+        "range": [first, first + len(sup) - 1],
+    })
+    number = first - 1
+    for it in sup:
+        number += 1
+        words.append({
+            "id": number,
+            "number": number,
+            "word": it["word"],
+            "meaning": tidy(it["meaning"]),
+            "category": "词义辨析补充",
+            "collectionId": cid,
+            "collectionTitle": ctitle,
+            "freq": int(it["freq"]),
+        })
+
+
 def read_json(path):
     with io.open(path, encoding="utf-8") as f:
         return json.load(f)
@@ -944,6 +1155,25 @@ def build(out_root):
 
     # 3) 真题单词频率统计（6649 词 / 四档 57 个单元）
     collections_wf, words_wf = parse_words_freq(WORDS_FREQ_SRC)
+
+    # 4) 真题短语频率统计（463 条 + 形近易混补充 26 条 = 489 条 / 14 个单元）
+    collections_pf, words_pf = parse_phrases_freq(PHRASES_FREQ_SRC, PHRASES_CONFUSABLE_SRC)
+
+    # 4.5) 词义辨析选项补充：清洗后与四本词书差集，并入两本词频书尾部
+    disc_rows = parse_discrimination(DISCRIM_SRC)
+    disc_items = discrimination_entries(disc_rows)
+    word_known = set(w["word"].strip().lower() for w in words_wf) | set(w["word"].strip().lower() for w in words_4449)
+    phrase_known = set(w["word"].strip().lower() for w in words_pf) | set(w["word"].strip().lower() for w in words)
+    sup_words, sup_phrases = discrimination_supplement(disc_items, word_known, phrase_known)
+    if len(sup_words) != DISCRIM_SUPPLEMENT_WORDS or len(sup_phrases) != DISCRIM_SUPPLEMENT_PHRASES:
+        raise SystemExit(
+            "词义辨析补充数量异常：单词 %d（应 %d）/ 短语 %d（应 %d）"
+            "——若为预期变更，请同步 DISCRIM_SUPPLEMENT_* 常量并在 README / progress 留痕"
+            % (len(sup_words), DISCRIM_SUPPLEMENT_WORDS, len(sup_phrases), DISCRIM_SUPPLEMENT_PHRASES)
+        )
+    append_discrimination_words(collections_wf, words_wf, sup_words)
+    append_discrimination_phrases(collections_pf, words_pf, sup_phrases)
+
     write_json(words_freq_path, {
         "catalogIdVersion": 2,
         "bookId": "words-freq",
@@ -951,9 +1181,6 @@ def build(out_root):
         "collections": collections_wf,
         "words": words_wf,
     })
-
-    # 4) 真题短语频率统计（463 条 + 形近易混补充 26 条 = 489 条 / 14 个单元）
-    collections_pf, words_pf = parse_phrases_freq(PHRASES_FREQ_SRC, PHRASES_CONFUSABLE_SRC)
     write_json(phrases_freq_path, {
         "catalogIdVersion": 2,
         "bookId": "phrases-freq",
@@ -1022,7 +1249,7 @@ def build(out_root):
                 "name": "真题单词频率统计",
                 "shortName": "真题词频",
                 "subtitle": "25 省真题 · 按频次四档",
-                "description": "25 省历年真题统计的 6,649 个单词，按高频 / 中频 / 低频 / 超纲四档、每 120 词一组编排；按真题出现频次从高到低排列，带核心释义。",
+                "description": "25 省历年真题统计的单词，按高频 / 中频 / 低频 / 超纲四档、每 120 词一组编排；按真题出现频次从高到低排列，带核心释义，尾部另补词义辨析选项高频词。",
                 "dataUrl": "/data/books/words-freq.json",
                 "wordCount": len(words_wf),
                 "collectionCount": len(collections_wf),
@@ -1038,7 +1265,7 @@ def build(out_root):
                 "name": "真题短语频率统计",
                 "shortName": "短语词频",
                 "subtitle": "25 省真题 · 按类按频次",
-                "description": "25 省历年真题里的 463 条高频短语，按动词 / 介词连词 / 形容词 / 固定搭配四类、每 40 条一组编排；另补 26 条形近易混对照，共 489 条，带真题频次与用法提示。",
+                "description": "25 省历年真题里的 463 条高频短语，按动词 / 介词连词 / 形容词 / 固定搭配四类、每 40 条一组编排；另补 26 条形近易混对照与词义辨析选项短语，带真题频次与用法提示。",
                 "dataUrl": "/data/books/phrases-freq.json",
                 "wordCount": len(words_pf),
                 "collectionCount": len(collections_pf),
@@ -1103,6 +1330,7 @@ def build(out_root):
     for w in words_pf:
         cats_pf[w["category"]] = cats_pf.get(w["category"], 0) + 1
     print("phrases-freq: units=%d words=%d categories=%s" % (len(collections_pf), len(words_pf), sorted(cats_pf.items(), key=lambda kv: -kv[1])))
+    print("discrimination: supplement words=%d phrases=%d" % (len(sup_words), len(sup_phrases)))
     cats_vi = {}
     for w in words_vi:
         cats_vi[w["category"]] = cats_vi.get(w["category"], 0) + 1
