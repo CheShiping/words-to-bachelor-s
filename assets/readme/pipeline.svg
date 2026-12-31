@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="248" viewBox="0 0 1200 248" role="img" aria-labelledby="pipeTitle pipeDesc">
   <title id="pipeTitle">词库数据流：词表原文 → 解析清洗 → 多词书 JSON → 静态站点</title>
-  <desc id="pipeDesc">四个阶段：docs 下的词表 Markdown / 词频 JSON 原文，经 build_books.py 解析清洗，生成六本词书与清单，再由 Next.js 静态导出到 out 并发布到 GitHub Pages。</desc>
+  <desc id="pipeDesc">四个阶段：docs 下的词表 Markdown / 词频 JSON 原文，经 build_books.py 解析清洗，生成五本词书与清单，再由 Next.js 静态导出到 out 并发布到 GitHub Pages。</desc>
 
   <defs>
     <linearGradient id="pipeBg" x1="0" y1="0" x2="1" y2="1">
@@ -22,7 +22,7 @@
     <rect width="252" height="104" rx="16" fill="#ffffff" fill-opacity="0.9" stroke="#b56f82" stroke-opacity="0.2"/>
     <text x="22" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="22" font-weight="600" fill="#4c3d41">词表原文</text>
     <text x="22" y="70" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#9d8289">docs/*.md · json</text>
-    <text x="22" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="18" fill="#a6979a">六本词书 · 13,352 条</text>
+    <text x="22" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="18" fill="#a6979a">五本词书 · 8,903 条</text>
     <text x="230" y="32" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#d3bcc3" text-anchor="end">01</text>
   </g>
 
@@ -44,7 +44,7 @@
     <rect width="252" height="104" rx="16" fill="#ffffff" fill-opacity="0.9" stroke="#b56f82" stroke-opacity="0.2"/>
     <text x="22" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="22" font-weight="600" fill="#4c3d41">词库数据</text>
     <text x="22" y="70" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#9d8289">books/*.json</text>
-    <text x="22" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="18" fill="#a6979a">6 本词书 · 13,352 条</text>
+    <text x="22" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="18" fill="#a6979a">5 本词书 · 8,903 条</text>
     <text x="230" y="32" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#d3bcc3" text-anchor="end">03</text>
   </g>
 

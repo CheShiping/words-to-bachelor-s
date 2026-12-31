@@ -220,6 +220,28 @@
       ],
       "status": "done",
       "evidence": "docs/真题词义辨析选项词频.json：948 条 / 排名 1–948 连续 / 词频总和 1132 / 结构校验 0 异常（表格引擎导出 + 上下文转写，index.md 留痕）；npm run catalog：words-freq 58 单元 / 6665 词（补充 16 词，编号 6650–6665）、phrases-freq 15 单元 / 524 条（补充 35 条，编号 490–524），其余四本词书 JSON 字节不变；node scripts/check_books_ui.mjs 146/146 通过（书卡 6665/58 与 524/15 / 五档学习路径 / 词集与分类下拉含词义辨析补充 / 形近易混 26 不变 / v2 迁移 / 暗色移动端 / 无 JS 异常）；node scripts/check_migration.mjs 6/6；node scripts/check_flash_mastered.mjs 30/30；CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh 七份数据幂等 + 构建通过，out/ 已重新导出"
+    },
+    {
+      "id": "feat-023",
+      "name": "真题单词频率统计改为每 200 词一组",
+      "description": "词频单词书的词集分组从每 120 词一组改为每 200 词一组（对齐 4449 词书的分组粒度）：四档由 57 组变为 35 组（高频 1200 词 → 6 组、中频 860 → 5 组、低频 2080 → 11 组、超纲 2509 → 13 组），加上尾部队「词义辨析补充」组共 36 组；词条编号 1–6665 与词义辨析补充组不变，仅 collection 粒度变化；清单描述与文档同步",
+      "dependencies": [
+        "feat-018",
+        "feat-022"
+      ],
+      "status": "done",
+      "evidence": "npm run catalog：words-freq units=36 words=6665（高频 6 / 中频 5 / 低频 11 / 超纲 13 + 词义辨析补充 1），词条编号与补充组不变，其余五本词书 JSON 字节不变；node scripts/check_books_ui.mjs 146/146 通过（书卡 6665 条 / 36 个词集、推荐词集「高频词 · 第 1–200 词」、词集徽章、词典库 36 组 / 6665 条）；CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh 七份数据幂等 + 构建通过，out/ 已重新导出"
+    },
+    {
+      "id": "feat-024",
+      "name": "下架 4449 词书并保留旧进度",
+      "description": "按用户要求从词书清单移除 words-4449（《2027 专升本英语 你还在背单词吗》）：停止生成并删除 public/data/books/words-4449.json，清单 order 重排为 1–5；FALLBACK_BOOKS 只保留已上架五本书（并同步词频书 6665/36 与短语书 524/15 兜底计数）；4449 词表仍由 parse_words_4449() 解析但不写盘，仅作词义辨析差集的历史收录参照，保证两本词频书数据与 6650 起编号不变；init.sh 幂等校验改为六份；check_books_ui.mjs 改为五词书断言并新增 4449 下架断言（弹框不出现 / v3 旧 activeBookId 自动清空且旧桶进度保留 / 其它词书进度不受影响）；check_flash_mastered.mjs 夹具由 words-4449 改为 words-freq",
+      "dependencies": [
+        "feat-016",
+        "feat-017"
+      ],
+      "status": "done",
+      "evidence": "npm run catalog：manifest 仅 phrases-764(764) / words-freq(6665) / phrases-freq(524) / verbs-irregular(72) / core-words(878)，words-4449.json 不再生成且已从仓库删除，words-freq 与 phrases-freq 数据不变（36 组为 feat-023）；node scripts/check_books_ui.mjs 135/135 通过（五书弹框首屏无需滚动 / 不出现 3500 与 4449 / 已下架 4449 自动清空 activeBookId 且旧桶进度保留 / 其它词书进度不受影响 / 无 JS 异常）；node scripts/check_flash_mastered.mjs 30/30（夹具换 words-freq，cardNo 按 # 前缀取编号徽章）；node scripts/check_migration.mjs 6/6；CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh 六份数据幂等 + 构建通过，out/ 已重新导出"
     }
   ]
 }

@@ -380,3 +380,59 @@
   `public/data/books/phrases-freq.json`、`public/data/books/index.json`、`feature_list.json`、`progress.md`、
   `AGENTS.md`、`README.md`、`assets/readme/hero.svg`、`assets/readme/pipeline.svg`、`session-handoff.md`
 - 未改：`components/BloomApp.jsx`、`components/userStorage.mjs`、phrases-764 / words-4449 / verbs-irregular / core-words JSON
+
+## feat-023 会话（2026-12-31）
+
+### 目标
+用户要求：真题单词频率统计改为每 200 个一组（与 4449 词书的分组粒度对齐）。
+
+### 改动
+- `scripts/build_books.py`：`FREQ_WORD_UNIT` 120 → 200；四档由 57 组变为 **35 组**
+  （高频 1200 词 → 6 组、中频 860 → 5 组、低频 2080 → 11 组、超纲 2509 → 13 组），
+  加尾部「词义辨析补充」组共 **36 组**；清单描述「每 120 词一组」→「每 200 词一组」。
+- 词条编号 1–6665、词义辨析补充组（6650–6665）不变，仅 collection 粒度变化；
+  旧 collection id（high-01 等）含义随粒度变化（第 1 组从 120 词变 200 词），与 feat-017 同类影响。
+- `scripts/check_books_ui.mjs`：断言同步（书卡 6665 条 / 36 个词集、推荐词集「高频词 · 第 1–200 词」、
+  词集徽章、词典库 36 组 / 6665 条、段注释）。
+- `README.md` / `AGENTS.md` / `session-handoff.md` 同步。
+
+### 验证证据
+- `npm run catalog`：words-freq units=36 words=6665；按 section 分布 高频 6 / 中频 5 / 低频 11 / 超纲 13 / 词义辨析补充 1；
+  discrimination supplement words=16 phrases=35 不变；其余五本词书 JSON 字节不变。
+- `node scripts/check_books_ui.mjs`：**146/146 通过**；`./init.sh` 七份数据幂等 + 构建通过，`out/` 已重新导出。
+
+### 本次会话修改的文件
+- 修改：`scripts/build_books.py`、`public/data/books/words-freq.json`、`public/data/books/index.json`、
+  `scripts/check_books_ui.mjs`、`feature_list.json`、`progress.md`、`AGENTS.md`、`README.md`、`session-handoff.md`
+- 未改：`components/BloomApp.jsx`、`components/userStorage.mjs`、其余五本词书 JSON
+
+## feat-024 会话（2026-12-31）
+
+### 目标
+用户要求：词书《专升本英语 你还在背单词吗》（4449 词）也下架（继 3500 下架之后）。
+
+### 改动
+- `scripts/build_books.py`：不再生成 `words-4449.json`、清单移除 words-4449 条目（order 重排为 phrases-764 1 / words-freq 2 / phrases-freq 3 / verbs-irregular 4 / core-words 5）；
+  `parse_words_4449()` 与 `docs/2027专升本英语你还在背单词吗.md` 保留归档，词表仍解析但不写盘，只作词义辨析差集的历史收录参照
+  （若删掉参照，words-freq 会多出 33 个基础词并打乱 6650 起编号）；两本词频书数据字节不变。
+- 删除 `public/data/books/words-4449.json`；`init.sh` 幂等校验由七份改为六份。
+- `components/BloomApp.jsx`：`FALLBACK_BOOKS` 移除 words-4449、order 重排为五本，并同步 words-freq（6665/36）与 phrases-freq（524/15）兜底计数。
+- `scripts/check_books_ui.mjs`：改五词书断言（弹框 5 本、首屏无需滚动、后续书索引前移），删除 4449 专属断言段、把第 5 节切书通用断言改到第 2 本词频书；
+  新增「弹框不再出现 4449 词书」与 6.2「v3 里已下架 4449 的 activeBookId 自动清空、旧桶进度保留、其它词书进度不受影响、回到选书弹框」；共 135 项断言。
+- `scripts/check_flash_mastered.mjs`：夹具由 words-4449 改为 words-freq（唯一 >3000 词的上架书），`cardNo()` 改为按 `#` 前缀取编号徽章（词频书正面还有「真题 N 次」的 `.badge.num`）。
+- 文档 / 配图：README、AGENTS.md、session-handoff.md、hero.svg、pipeline.svg、项目记忆同步为五词书 8,903 条（764+6665+524+72+878）；4449 解析段标注已下架。
+
+### 验证证据
+- `npm run catalog`：manifest = phrases-764(764), words-freq(6665), phrases-freq(524), verbs-irregular(72), core-words(878)；
+  words-4449.json 不再生成；discrimination supplement words=16 phrases=35 不变；其余五本词书 JSON 字节不变（words-freq 36 组为并行 feat-023）。
+- `node scripts/check_books_ui.mjs`：**135/135 通过**（含 4449 下架 5 项新断言）。
+- `node scripts/check_flash_mastered.mjs`：30/30；`node scripts/check_migration.mjs`：6/6。
+- `CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh`：六份词书数据一致 + 构建通过，out/ 已重新导出。
+
+### 本次会话修改的文件
+- 删除：`public/data/books/words-4449.json`
+- 修改：`scripts/build_books.py`、`init.sh`、`components/BloomApp.jsx`、`public/data/books/index.json`、
+  `scripts/check_books_ui.mjs`、`scripts/check_flash_mastered.mjs`、`feature_list.json`、`progress.md`、
+  `AGENTS.md`、`README.md`、`session-handoff.md`、`assets/readme/hero.svg`、`assets/readme/pipeline.svg`、`.workbuddy/memory/MEMORY.md`
+- 未改：`components/userStorage.mjs`、`scripts/check_migration.mjs`、`docs/2027专升本英语你还在背单词吗.md`（归档保留）
+- 并行会话 feat-023（词频书每 200 词一组）的改动保留在同一工作区并随本次提交一并入库

@@ -36,8 +36,8 @@ const PAGES = [
 ];
 const STATUS_LABEL = { new: "未学", learning: "学习中", review: "待复习", mastered: "已掌握" };
 
-/* 词书清单加载失败时的兜底：保证已上架的六本词书仍可用，不让整站白屏。
-   清单正常时完全以 public/data/books/index.json 为准（3500 词书已下架）。 */
+/* 词书清单加载失败时的兜底：保证已上架的五本词书仍可用，不让整站白屏。
+   清单正常时完全以 public/data/books/index.json 为准（3500 与 4449 词书已下架）。 */
 const FALLBACK_BOOKS = {
   defaultBookId: "phrases-764",
   books: [
@@ -57,34 +57,19 @@ const FALLBACK_BOOKS = {
       order: 1,
     },
     {
-      id: "words-4449",
-      name: "2027 专升本英语 你还在背单词吗",
-      shortName: "4449 词",
-      subtitle: "分组默写的高频词",
-      description: "4449 个高频词按每 200 词一组分为 23 组；含词性与多条释义，边听边默写。",
-      dataUrl: "/data/books/words-4449.json",
-      wordCount: 4449,
-      collectionCount: 23,
-      hasSections: false,
-      spellingEnabled: true,
-      categoryLabel: "全部词性",
-      accent: "pink",
-      order: 2,
-    },
-    {
       id: "words-freq",
       name: "真题单词频率统计",
       shortName: "真题词频",
       subtitle: "25 省真题 · 按频次四档",
-      description: "25 省历年真题统计的 6,649 个单词，按高频 / 中频 / 低频 / 超纲四档、每 120 词一组编排；按真题出现频次从高到低排列，带核心释义。",
+      description: "25 省历年真题统计的单词，按高频 / 中频 / 低频 / 超纲四档、每 200 词一组编排；按真题出现频次从高到低排列，带核心释义，尾部另补词义辨析选项高频词。",
       dataUrl: "/data/books/words-freq.json",
-      wordCount: 6649,
-      collectionCount: 57,
+      wordCount: 6665,
+      collectionCount: 36,
       hasSections: true,
       spellingEnabled: true,
       categoryLabel: "全部词性",
       accent: "pink",
-      order: 3,
+      order: 2,
       startFromFirst: true,
     },
     {
@@ -92,15 +77,15 @@ const FALLBACK_BOOKS = {
       name: "真题短语频率统计",
       shortName: "短语词频",
       subtitle: "25 省真题 · 按类按频次",
-      description: "25 省历年真题里的 463 条高频短语，按动词 / 介词连词 / 形容词 / 固定搭配四类、每 40 条一组编排；另补 26 条形近易混对照，共 489 条，带真题频次与用法提示。",
+      description: "25 省历年真题里的 463 条高频短语，按动词 / 介词连词 / 形容词 / 固定搭配四类、每 40 条一组编排；另补 26 条形近易混对照与词义辨析选项短语，带真题频次与用法提示。",
       dataUrl: "/data/books/phrases-freq.json",
-      wordCount: 489,
-      collectionCount: 14,
+      wordCount: 524,
+      collectionCount: 15,
       hasSections: false,
       spellingEnabled: false,
       categoryLabel: "全部分类",
       accent: "gold",
-      order: 4,
+      order: 3,
       startFromFirst: true,
     },
     {
@@ -116,7 +101,7 @@ const FALLBACK_BOOKS = {
       spellingEnabled: true,
       categoryLabel: "全部变化型",
       accent: "gold",
-      order: 5,
+      order: 4,
       startFromFirst: true,
       verbFormsEnabled: true,
       verbQuizEnabled: true,
@@ -134,7 +119,7 @@ const FALLBACK_BOOKS = {
       spellingEnabled: true,
       categoryLabel: "全部分类",
       accent: "pink",
-      order: 6,
+      order: 5,
       startFromFirst: true,
     },
   ],

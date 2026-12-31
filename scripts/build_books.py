@@ -7,16 +7,18 @@
 默认输出根目录为 public/data，会生成：
 
     books/phrases-764.json       专升本真题核心词组（764 条）
-    books/words-4449.json        你还在背单词吗（4449 词）
-    books/words-freq.json        真题单词频率统计（6649 词 / 4 档 57 组 + 词义辨析补充组）
+    books/words-freq.json        真题单词频率统计（6665 词 / 4 档 35 组 + 词义辨析补充组）
     books/phrases-freq.json      真题短语频率统计（463 条 + 形近易混补充 26 条 + 词义辨析补充组）
     books/verbs-irregular.json    不规则动词表（72 词 / 4 种变化型）
     books/core-words.json         核心词（个人笔记 / 2 单元 / 含用法提示）
     books/index.json             词书清单（前端只先取这份，再按选择拉对应词书）
 
-原 3500 词书已下架，不再进入清单与构建产物；其源文件（docs/2027专升本零基础3500词汇.md、
-scripts/build_catalog.py）仅作历史归档。以后新增词书：写一个 parse_xxx()，
-在 build() 里追加一个 JSON 与一条清单记录即可。
+已下架（不再写入产物与清单，源文件与解析器仅作历史归档）：
+- 原 3500 词书：docs/2027专升本零基础3500词汇.md、scripts/build_catalog.py
+- 原《2027 专升本英语 你还在背单词吗》（words-4449）：docs/2027专升本英语你还在背单词吗.md。
+  其词表仍由 parse_words_4449() 解析，只作为词义辨析差集的历史收录参照（不写盘），
+  保证下架后两本词频书的数据与进度编号不因参照变化而漂移。
+以后新增词书：写一个 parse_xxx()，在 build() 里追加一个 JSON 与一条清单记录即可。
 所有输出均为确定性生成（无时间戳、无随机），便于 init.sh 做幂等校验。
 """
 import io
@@ -28,6 +30,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 MD_PHRASES = os.path.join(ROOT, "docs", "专升本真题核心词组.md")
+# words-4449 词书已下架；此 md 仅作归档与词义辨析差集参照，不再生成公开数据
 MD_4449 = os.path.join(ROOT, "docs", "2027专升本英语你还在背单词吗.md")
 MD_IRREGULAR = os.path.join(ROOT, "docs", "不规则动词表.md")
 CORE_WORDS_SRC = os.path.join(ROOT, "docs", "核心词.txt")
@@ -689,7 +692,7 @@ def parse_core_words(txt_path):
 # ---------------------------------------------------------------------------
 # 真题词频书源数据（docs/真题单词频率统计.json 等，由 25 省真题语料统计得到）
 # ---------------------------------------------------------------------------
-FREQ_WORD_UNIT = 120
+FREQ_WORD_UNIT = 200
 # 与 PDF 四部分一致：高频 ≥50 / 中频 20–49 / 低频 1–19 / 超纲（不在 4449 词表）
 FREQ_WORD_BANDS = [
     ("high", "高频词", 1200),
@@ -770,7 +773,7 @@ def freq_band_of(entry):
 
 
 def parse_words_freq(json_path):
-    """解析 docs/真题单词频率统计.json → 四档 57 个单元（每 120 词一组）。
+    """解析 docs/真题单词频率统计.json → 四档 35 个单元（每 200 词一组）。
 
     编号按全书顺序 1..6649 连续（高频→中频→低频→超纲），频次保留在 freq 字段；
     每档词按频次降序，分区名写入 section（供首页长期学习路径使用）。"""
@@ -1126,7 +1129,6 @@ def read_json(path):
 def build(out_root):
     out_root = os.path.abspath(out_root)
     phrases_path = os.path.join(out_root, "books", "phrases-764.json")
-    words_4449_path = os.path.join(out_root, "books", "words-4449.json")
     words_freq_path = os.path.join(out_root, "books", "words-freq.json")
     phrases_freq_path = os.path.join(out_root, "books", "phrases-freq.json")
     verbs_irregular_path = os.path.join(out_root, "books", "verbs-irregular.json")
@@ -1143,23 +1145,17 @@ def build(out_root):
         "words": words,
     })
 
-    # 2) 你还在背单词吗（4449 词）
-    collections_4449, words_4449 = parse_words_4449(MD_4449)
-    write_json(words_4449_path, {
-        "catalogIdVersion": 2,
-        "bookId": "words-4449",
-        "source": os.path.basename(MD_4449),
-        "collections": collections_4449,
-        "words": words_4449,
-    })
+    # 2) 你还在背单词吗（4449 词）已下架：不写盘、不进清单；
+    #    只解析词表作为词义辨析差集的历史收录参照，保证两本词频书数据不因下架而变动
+    _, words_4449 = parse_words_4449(MD_4449)
 
-    # 3) 真题单词频率统计（6649 词 / 四档 57 个单元）
+    # 3) 真题单词频率统计（6649 词 / 四档 35 个单元）
     collections_wf, words_wf = parse_words_freq(WORDS_FREQ_SRC)
 
     # 4) 真题短语频率统计（463 条 + 形近易混补充 26 条 = 489 条 / 14 个单元）
     collections_pf, words_pf = parse_phrases_freq(PHRASES_FREQ_SRC, PHRASES_CONFUSABLE_SRC)
 
-    # 4.5) 词义辨析选项补充：清洗后与四本词书差集，并入两本词频书尾部
+    # 4.5) 词义辨析选项补充：清洗后与已收录词表差集，并入两本词频书尾部
     disc_rows = parse_discrimination(DISCRIM_SRC)
     disc_items = discrimination_entries(disc_rows)
     word_known = set(w["word"].strip().lower() for w in words_wf) | set(w["word"].strip().lower() for w in words_4449)
@@ -1209,7 +1205,7 @@ def build(out_root):
         "words": words_cw,
     })
 
-    # 7) 词书清单（前端唯一入口，元信息由这里统一提供；3500 词书已下架，不再列入）
+    # 7) 词书清单（前端唯一入口，元信息由这里统一提供；3500 与 4449 词书已下架，不再列入）
     index = {
         "manifestVersion": 1,
         "defaultBookId": "phrases-764",
@@ -1230,26 +1226,11 @@ def build(out_root):
                 "order": 1,
             },
             {
-                "id": "words-4449",
-                "name": "2027 专升本英语 你还在背单词吗",
-                "shortName": "4449 词",
-                "subtitle": "分组默写的高频词",
-                "description": "4449 个高频词按每 200 词一组分为 23 组；含词性与多条释义，边听边默写。",
-                "dataUrl": "/data/books/words-4449.json",
-                "wordCount": len(words_4449),
-                "collectionCount": len(collections_4449),
-                "hasSections": False,
-                "spellingEnabled": True,
-                "categoryLabel": "全部词性",
-                "accent": "pink",
-                "order": 2,
-            },
-            {
                 "id": "words-freq",
                 "name": "真题单词频率统计",
                 "shortName": "真题词频",
                 "subtitle": "25 省真题 · 按频次四档",
-                "description": "25 省历年真题统计的单词，按高频 / 中频 / 低频 / 超纲四档、每 120 词一组编排；按真题出现频次从高到低排列，带核心释义，尾部另补词义辨析选项高频词。",
+                "description": "25 省历年真题统计的单词，按高频 / 中频 / 低频 / 超纲四档、每 200 词一组编排；按真题出现频次从高到低排列，带核心释义，尾部另补词义辨析选项高频词。",
                 "dataUrl": "/data/books/words-freq.json",
                 "wordCount": len(words_wf),
                 "collectionCount": len(collections_wf),
@@ -1257,7 +1238,7 @@ def build(out_root):
                 "spellingEnabled": True,
                 "categoryLabel": "全部词性",
                 "accent": "pink",
-                "order": 3,
+                "order": 2,
                 "startFromFirst": True,
             },
             {
@@ -1273,7 +1254,7 @@ def build(out_root):
                 "spellingEnabled": False,
                 "categoryLabel": "全部分类",
                 "accent": "gold",
-                "order": 4,
+                "order": 3,
                 "startFromFirst": True,
             },
             {
@@ -1289,7 +1270,7 @@ def build(out_root):
                 "spellingEnabled": True,
                 "categoryLabel": "全部变化型",
                 "accent": "gold",
-                "order": 5,
+                "order": 4,
                 "startFromFirst": True,
                 "verbFormsEnabled": True,
                 "verbQuizEnabled": True,
@@ -1307,7 +1288,7 @@ def build(out_root):
                 "spellingEnabled": True,
                 "categoryLabel": "全部分类",
                 "accent": "pink",
-                "order": 6,
+                "order": 5,
                 "startFromFirst": True,
             },
         ],
@@ -1318,10 +1299,6 @@ def build(out_root):
     for w in words:
         cats[w["category"]] = cats.get(w["category"], 0) + 1
     print("phrases: pages=%d words=%d categories=%s" % (len(collections), len(words), sorted(cats.items(), key=lambda kv: -kv[1])))
-    cats_4449 = {}
-    for w in words_4449:
-        cats_4449[w["category"]] = cats_4449.get(w["category"], 0) + 1
-    print("words-4449: pages=%d words=%d categories=%s" % (len(collections_4449), len(words_4449), sorted(cats_4449.items(), key=lambda kv: -kv[1])))
     cats_wf = {}
     for w in words_wf:
         cats_wf[w["category"]] = cats_wf.get(w["category"], 0) + 1

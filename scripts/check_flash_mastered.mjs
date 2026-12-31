@@ -94,10 +94,11 @@ const waitFor = async (expr, timeout = 10000) => {
   return false;
 };
 const stored = () => ev(`JSON.parse(localStorage.getItem("wordsInBloomData") || "{}")`);
-const words = () => ev(`JSON.parse(localStorage.getItem("wordsInBloomData") || "{}").books?.["words-4449"]?.words || {}`);
+const words = () => ev(`JSON.parse(localStorage.getItem("wordsInBloomData") || "{}").books?.["words-freq"]?.words || {}`);
 const counter = () => ev(`document.querySelector(".section-head .count")?.textContent.replace(/\\s+/g, " ").trim()`);
 const navText = () => ev(`[...document.querySelectorAll(".flash-nav .pill")].map(b => b.textContent.trim()).join(" | ")`);
-const cardNo = () => ev(`document.querySelector(".flip-card .badge.num")?.textContent.trim()`);
+/* 词频书卡片正面有两个 .badge.num（「真题 N 次」与编号 #N），取以 # 开头的编号徽章 */
+const cardNo = () => ev(`[...document.querySelectorAll(".flip-card .badge.num")].map(b => b.textContent.trim()).find(t => t.startsWith("#")) || ""`);
 const setFilter = (value) => ev(`(() => {
   const s = document.querySelector('select[aria-label="按状态筛选"]');
   if (!s) return false;
@@ -114,9 +115,9 @@ const clickMaster = () => ev(`(() => {
 /* ---- 0. 造数据：3 个待复习词 + 1 个学习中词，跳过选书弹框 ---- */
 const seed = {
   v: 3,
-  activeBookId: "words-4449",
+  activeBookId: "words-freq",
   books: {
-    "words-4449": {
+    "words-freq": {
       words: {
         1: { status: "review", reviewAt: Date.now() + 3600e3, correctStreak: 0 },
         2: { status: "review", reviewAt: Date.now() + 3600e3, correctStreak: 0 },
@@ -197,9 +198,9 @@ await send("Page.reload", { ignoreCache: true });
 await waitFor(`!!document.querySelector("[data-page='home']")`, 12000);
 await sleep(400);
 const after = await stored();
-check("刷新后三张已掌握进度仍在", [1, 2, 3].every((i) => after?.books?.["words-4449"]?.words?.[i]?.status === "mastered"));
-check("刷新后其它词进度未丢", after?.books?.["words-4449"]?.words?.["4"]?.status === "learning");
-check("刷新后 activeBookId 保持", after?.activeBookId === "words-4449" && after?.v === 3);
+check("刷新后三张已掌握进度仍在", [1, 2, 3].every((i) => after?.books?.["words-freq"]?.words?.[i]?.status === "mastered"));
+check("刷新后其它词进度未丢", after?.books?.["words-freq"]?.words?.["4"]?.status === "learning");
+check("刷新后 activeBookId 保持", after?.activeBookId === "words-freq" && after?.v === 3);
 check("首页已掌握统计为 3", await ev(`(() => {
   const b = [...document.querySelectorAll(".stat")].find(x => x.textContent.includes("已掌握"));
   return !!b && b.textContent.includes("3");
