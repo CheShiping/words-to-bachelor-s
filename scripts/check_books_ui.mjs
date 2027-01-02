@@ -182,7 +182,7 @@ check("当前词书标「正在使用」", await ev(`document.querySelectorAll("
 check("进度条显示已学数量", await ev(`/已学 [1-9]/.test(document.querySelectorAll(".book-card")[0]?.textContent || "")`));
 check("切换弹框第二本书为真题单词频率统计", await ev(`document.querySelectorAll(".book-card")[1]?.textContent.includes("真题单词频率统计")`));
 const card2Text = await ev(`document.querySelectorAll(".book-card")[1]?.textContent`);
-check("第二本书卡显示 6665 条 / 36 个词集", card2Text?.includes("6665 条") && card2Text?.includes("36 个词集"), card2Text?.replace(/\s+/g, " ").slice(0, 130));
+check("第二本书卡显示 5750 条 / 32 个词集", card2Text?.includes("5750 条") && card2Text?.includes("32 个词集"), card2Text?.replace(/\s+/g, " ").slice(0, 130));
 await shot("05-switch-dialog.png");
 
 await ev(`document.querySelectorAll(".book-card")[1].click()`);
@@ -194,35 +194,35 @@ check("localStorage 记住真题词频书", s3?.activeBookId === "words-freq", S
 check("切书软重启回首页", await ev(`document.body.dataset.page === "home"`));
 check("词组书进度仍独立保留", Object.keys(s3?.books?.["phrases-764"]?.words || {}).length > 0);
 
-/* ---- 5.6 第 2 本词书：真题单词频率统计（6665 词 / 4 档 35 组 + 词义辨析补充） ---- */
+/* ---- 5.6 第 2 本词书：真题单词频率统计（从难到易 / 删减课标简单词后 5766 词 / 32 组） ---- */
 const pathSections = await ev(`JSON.stringify([...document.querySelectorAll(".path-item span")].map(e => e.textContent))`);
-check("词频单词书显示五档学习路径（四档 + 词义辨析补充）", pathSections === JSON.stringify(["高频词", "中频词", "低频词", "超纲词", "词义辨析补充"]), pathSections);
+check("词频单词书显示五档学习路径（从难到易 + 词义辨析补充）", pathSections === JSON.stringify(["超纲词", "低频词", "中频词", "高频词", "词义辨析补充"]), pathSections);
 check("首页主按钮从推荐词集开始", (await ev(`document.querySelector(".home-actions .pill.primary")?.textContent`)) === "从推荐词集开始");
-check("首页推荐词集为高频第一组", (await ev(`document.querySelector(".latest-title")?.textContent`)) === "高频词 · 第 1–200 词");
+check("首页推荐词集为超纲第一组（从难到易）", (await ev(`document.querySelector(".latest-title")?.textContent`)) === "超纲词 · 第 1–200 词");
 await shot("05d-words-freq-home.png");
 
 await go("library");
 const countWF = await ev(`document.querySelector(".count")?.textContent`);
-check("词典库显示 36 组词集 / 6665 条", countWF?.includes("36 组词集") && countWF?.includes("6665"), countWF?.trim());
-check("词频单词书词集下拉含词义辨析补充组", await ev(`[...document.querySelectorAll('select[aria-label="按词集筛选"] option')].some(o => o.textContent.includes("词义辨析补充 · 第 6650–6665 词"))`));
-check("词频单词书首词为 people", (await ev(`document.querySelector(".word-card h3")?.textContent`)) === "people");
+check("词典库显示 32 组词集 / 5750 条", countWF?.includes("32 组词集") && countWF?.includes("5750"), countWF?.trim());
+check("词频单词书词集下拉含词义辨析补充组", await ev(`[...document.querySelectorAll('select[aria-label="按词集筛选"] option')].some(o => o.textContent.includes("词义辨析补充 · 第 5735–5750 词"))`));
+check("词频单词书首词为 percent（超纲第一词）", (await ev(`document.querySelector(".word-card h3")?.textContent`)) === "percent");
 const wfBadges = await ev(`document.querySelector(".word-card .badges")?.textContent`);
-check("单词词频卡展示真题频次", wfBadges?.includes("真题 2851 次"), wfBadges?.replace(/\s+/g, " "));
-check("单词词频卡展示高频词集徽章", wfBadges?.includes("高频词 · 第 1–200 词"), wfBadges?.replace(/\s+/g, " "));
+check("单词词频卡展示真题频次", wfBadges?.includes("真题 169 次"), wfBadges?.replace(/\s+/g, " "));
+check("单词词频卡展示超纲词集徽章", wfBadges?.includes("超纲词 · 第 1–200 词"), wfBadges?.replace(/\s+/g, " "));
 check("词频单词书释义无换行残留", await ev(`![...document.querySelectorAll(".word-card .meaning")].some(e => e.textContent.includes("\\n"))`));
 await shot("05e-words-freq-library.png");
 
 await go("study");
-check("沉浸学习从高频第一词开始", (await ev(`document.querySelector(".study-card .study-word")?.textContent`)) === "people");
+check("沉浸学习从超纲第一词开始", (await ev(`document.querySelector(".study-card .study-word")?.textContent`)) === "percent");
 const wfStudyBadges = await ev(`document.querySelector(".study-card .badges")?.textContent`);
-check("沉浸学习卡展示真题频次", wfStudyBadges?.includes("真题 2851 次"), wfStudyBadges?.replace(/\s+/g, " "));
+check("沉浸学习卡展示真题频次", wfStudyBadges?.includes("真题 169 次"), wfStudyBadges?.replace(/\s+/g, " "));
 check("词频单词书无音标/例句/提示区", await ev(`!document.querySelector(".study-card .phonetic") && !document.querySelector(".study-card .example-block")`));
 await shot("05f-words-freq-study.png");
 const s7b = await stored();
 check("学习行为写入真题词频书桶", Object.keys(s7b?.books?.["words-freq"]?.words || {}).length > 0);
 
 await go("flash");
-check("单词记忆卡正面展示真题频次", await ev(`document.querySelector(".flip-card .face.front .badges")?.textContent.includes("真题 2851 次")`));
+check("单词记忆卡正面展示真题频次", await ev(`document.querySelector(".flip-card .face.front .badges")?.textContent.includes("真题 169 次")`));
 await ev(`document.querySelector(".flip-card")?.click()`);
 await sleep(400);
 check("单词记忆卡背面无提示块", await ev(`!document.querySelector(".face.back .hint-block")`));

@@ -3,11 +3,11 @@
 ## 当前目标
 
 - 目标：词间日和已上线（https://cheshiping.github.io/words-to-bachelor-s/），当前无进行中功能；新需求进来时先追加到 `feature_list.json`
-- 当前状态：feat-001 ~ feat-024 全 done（核心功能 / 多词书 / 记忆卡片一键掌握 / 3500 下架 / 两本真题词频书 / 不规则动词三态 / 核心词笔记 / 词义辨析补充 / 词频书 200 词一组 / 4449 下架）
-- 当前上架五本词书：`phrases-764`（764）、`words-freq`（6665，4 档 35 组 + 词义辨析补充组共 36 组）、
+- 当前状态：feat-001 ~ feat-025 全 done（核心功能 / 多词书 / 记忆卡片一键掌握 / 3500 与 4449 下架 / 两本真题词频书 / 不规则动词三态 / 核心词笔记 / 词义辨析补充 / 词频书 200 词一组 / 词频书从难到易并删减课标简单词）
+- 当前上架五本词书：`phrases-764`（764）、`words-freq`（5750，超纲→低频→中频→高频 31 组 + 词义辨析补充组共 32 组，已删减课标简单词 915 个）、
   `phrases-freq`（524，含形近易混 26 + 词义辨析补充 35）、`verbs-irregular`（72）、`core-words`（878）；
   `words-3500` 与 `words-4449` 已下架（旧进度桶保留）
-- 分支 / 提交：`main` 已推送 `origin/main`（feat-023 与 feat-024 为本次提交），GitHub Actions 自动发布
+- 分支 / 提交：`main` 已推送 `origin/main`（feat-023/024/025），GitHub Actions 自动发布
 
 ## 近三次会话已完成
 
@@ -30,7 +30,7 @@
 
 | 检查项 | 命令 | 结果 |
 |---|---|---|
-| 词书重建 | `npm run catalog` | manifest = phrases-764(764) / words-freq(6665) / phrases-freq(524) / verbs-irregular(72) / core-words(878)；supplement words=16 phrases=35；words-4449.json 不再生成；其余词书 JSON 字节不变 |
+| 词书重建 | `npm run catalog` | manifest = phrases-764(764) / words-freq(5750) / phrases-freq(524) / verbs-irregular(72) / core-words(878)；supplement words=16 phrases=35；simple-filter removed=915；words-4449.json 不再生成 |
 | 浏览器回归 | `node scripts/check_books_ui.mjs` | **135/135 通过**（五书弹框首屏 / 不出现 3500 与 4449 / 已下架 4449 自动清空 activeBookId 且旧桶进度保留 / 其它词书进度不受影响 / 无 JS 异常） |
 | 完整门禁 | `CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh` | 六份词书数据一致 + build + `out/` 重导出通过 |
 | 存储回归 | `node scripts/check_migration.mjs` | 6/6 通过 |

@@ -18,7 +18,7 @@
 - `components/userStorage.mjs` —— 进度存储纯逻辑：按词书分桶、v2→v3 迁移、序列化（无 React 依赖，可独立验证）
 - `app/` —— App Router 页面外壳与全局 CSS（纯 CSS 设计系统：暖粉和风 + 夜樱）
 - `public/data/books/phrases-764.json` —— 真题核心词组书（764 条 / 39 页）
-- `public/data/books/words-freq.json` —— 真题单词频率统计（6665 词 / 4 档 36 组 + 词义辨析补充组，含 `freq` / `section`）
+- `public/data/books/words-freq.json` —— 真题单词频率统计（5750 词 / 超纲→低频→中频→高频 31 组 + 词义辨析补充组，从难到易、已删减课标常见小学初中词，含 `freq` / `section`）
 - `public/data/books/phrases-freq.json` —— 真题短语频率统计（524 条 / 15 组 = 463 主表 + 26 形近易混 + 35 词义辨析补充，含 `freq` / `hint`）
 - `public/data/books/verbs-irregular.json` —— 不规则动词表（72 词 / 4 种变化型，含 `past` / `pastParticiple` / `pattern`）
 - `public/data/books/core-words.json` —— 核心词笔记（878 词 / 2 单元，含可选 `hint`）
@@ -26,6 +26,7 @@
 - `docs/不规则动词表.md` —— 不规则动词表源数据（4 组 72 词，附录 A 修正记录 + 附录 B 原表备份）
 - `docs/核心词.txt` —— 核心词笔记源数据（手写笔记，由 parse_core_words 解析）
 - `docs/真题单词频率统计.json` / `docs/真题短语频率统计.json` / `docs/真题短语形近易混.json` / `docs/真题词义辨析选项词频.json` —— 词频书与词义辨析补充的源数据（后者源自 `docs/26真题词义辨析选项词频表.xlsx`）
+- `docs/义务教育课标常见词.json` —— 词频书删减小学初中词的过滤词表（保守口径，可人工增删后重跑 catalog）
 - `scripts/build_books.py` —— 多词书统一构建管线（解析词组表 / 两份词频 JSON / 不规则动词表 / 核心词笔记 + 生成清单；4449 词表仅作词义辨析差集参照，不写盘）
 - 已下架归档：`docs/2027专升本零基础3500词汇.md`、`scripts/build_catalog.py`（原 `public/data/catalog.json` 已删除）、`docs/2027专升本英语你还在背单词吗.md`（原 `public/data/books/words-4449.json` 已删除），均不再构建或列入清单
 - `out/` —— `npm run build` 的静态导出产物（部署对象，不要手改）
@@ -48,14 +49,17 @@
 - **词书数据由 `index.json` 清单驱动**：新加词书 = `build_books.py` 里加一个解析器 + 一个 JSON + 一条清单记录；
   不要在 BloomApp 里硬编码书 id 列表（`FALLBACK_BOOKS` 只是清单加载失败时的兜底，不是事实源）。
 - **词频 / 提示是可选字段**：`freq`（真题频次）与 `hint`（用法提示）只在存在时渲染，没有这两个字段的词书
-  界面保持不变；词频书首页用清单的 `startFromFirst: true` 取第一组推荐（高频词 / 动词短语），不要改回「最后一组」。
+  界面保持不变；词频书首页用清单的 `startFromFirst: true` 取第一组推荐（超纲词 / 动词短语），不要改回「最后一组」。
 - **首页学习路径分区由 `collections[].section` 动态派生**：`hasSections: true` 的词书（当前仅真题词频书）显示五档路径
-  （高频 / 中频 / 低频 / 超纲 / 词义辨析补充），不要在前端硬编码分区名。
+  （超纲 / 低频 / 中频 / 高频 / 词义辨析补充，从难到易），不要在前端硬编码分区名。
 - **词义辨析补充挂在两本词频书尾部**：`discrim-01` 组（words-freq 第 6650–6665 词、phrases-freq 第 490–524 条），
   差集在构建期对已收录词表计算并经 `DISCRIM_SUPPLEMENT_*` 常量锚定数量——源数据或归并规则变化导致数量变化时
   构建会显式报错，不要静默吞掉，也不要把补充词条手写进其它书。参照集含已下架 4449 词表（`build()` 仍解析
   `docs/2027专升本英语你还在背单词吗.md` 但不写盘），不要为了「下架干净」把它从 `word_known` 删掉：
   否则 words-freq 会多出 33 个基础词（go / have / on / out…），6650 起的编号与已有进度会错位。
+- **词频书删减简单词**：`load_simple_words()` 读 `docs/义务教育课标常见词.json` 过滤四档（词义辨析补充组不参与），
+  过滤后 `rebuild_words_freq_easy_first()` 从难到易重排并**重新连续编号**——词频书旧进度不对应是已知代价；
+  差集参照 `word_known` 必须用**过滤前**的全量词集，否则被删的简单词会被词义辨析补充误补回来。
 - 首访 `needPick`（无 `activeBookId`）的选书弹框必须不可关闭：无关闭按钮、Esc 与遮罩点击都无效。
 - 切书必须软重启：清空 quiz / lib / flash / quizSetup、回首页，否则旧书的筛选与题面会串到新书。
 - 顶栏新增过书名胶囊，`.nav button em` 的 `white-space: nowrap` 与 `.nav` 的 `flex: 0 0 auto` 是防换行/溢出的防线，勿删。

@@ -436,3 +436,45 @@
   `AGENTS.md`、`README.md`、`session-handoff.md`、`assets/readme/hero.svg`、`assets/readme/pipeline.svg`、`.workbuddy/memory/MEMORY.md`
 - 未改：`components/userStorage.mjs`、`scripts/check_migration.mjs`、`docs/2027专升本英语你还在背单词吗.md`（归档保留）
 - 并行会话 feat-023（词频书每 200 词一组）的改动保留在同一工作区并随本次提交一并入库
+
+## feat-025 会话（2027-01-02）
+
+### 目标
+用户要求：真题单词频率统计按「超纲 → 低频 → 中频 → 高频」从难到易编排（先背难词），
+并删减其中的小学词、初中词。经确认：删词依据由助手判断，词频书接受进度重置（重新连续编号）。
+
+### 改动
+- 新增 `docs/义务教育课标常见词.json`（1143 词，保守口径的小学 + 初中课标常见词，
+  按课标话题域人工整理，宁漏勿误删；kept 高频词筛查后补入 read/study/learn/write/home 等 14 个漏收词）。
+- `scripts/build_books.py`：
+  - `load_simple_words()` 读取词表；`rebuild_words_freq_easy_first()` 把四档按
+    超纲 → 低频 → 中频 → 高频重排、每 200 词重切词集并重新连续编号；
+  - 过滤只作用于四档（词义辨析补充组保留）；差集参照 `word_known` 用**过滤前**全量词集
+    （含 4449 参照），避免被删简单词被辨析补充误补回——supplement 锚定 16/35 不变；
+  - manifest 描述改为「按超纲 / 低频 / 中频 / 高频从难到易…已删减小学初中课标常见词」。
+- `scripts/check_books_ui.mjs`：words-freq 段断言全部更新（书卡 5750 条 / 32 组、五档路径新顺序、
+  推荐词集「超纲词 · 第 1–200 词」、首词 percent、频次徽章 169 次、词典库 32 组 / 5750 条）。
+- `AGENTS.md` / `README.md` / `session-handoff.md` / `assets/readme/*.svg` 同步（全站 7,988 条）。
+
+### 补充说明
+- 过滤 915 词（高频 567 / 中频 151 / 低频 144 / 超纲 39 + 其它 53），词频书剩 5,750 词；
+  被删词占原词频总量的 51%（people / time / work / help / year 等超高频基础词）。
+- 词表为保守口径：company / experience / develop / information 等阅读核心词**保留**；
+  用户可自行往 `docs/义务教育课标常见词.json` 增删词后重跑 `npm run catalog`。
+- 词频书重新编号 = 旧进度不再对应（用户已知并接受）；其余四本词书进度不受影响。
+
+### 验证证据
+- `npm run catalog`：simple-filter removed=915 kept=5750 units=32；补充锚定 16/35 不变；
+  其余四本词书 JSON 字节不变。
+- `node scripts/check_books_ui.mjs`：**135/135 通过**（五档路径新顺序 / 推荐超纲第一组 /
+  首词 percent / 频次徽章 169 次 / 词典库 32 组 5750 条 / 下架 4449 断言 / v2 迁移 / 暗色移动端 / 无 JS 异常）。
+- `node scripts/check_migration.mjs` 6/6；`node scripts/check_flash_mastered.mjs` 30/30
+  （夹具 words-freq 按新编号注入仍有效）。
+- `CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh`：六份词书数据一致 + 构建通过，`out/` 已重新导出。
+
+### 本次会话修改的文件
+- 新增：`docs/义务教育课标常见词.json`
+- 修改：`scripts/build_books.py`、`public/data/books/words-freq.json`、`public/data/books/index.json`、
+  `scripts/check_books_ui.mjs`、`feature_list.json`、`progress.md`、`AGENTS.md`、`README.md`、
+  `session-handoff.md`、`assets/readme/hero.svg`、`assets/readme/pipeline.svg`
+- 未改：`components/BloomApp.jsx`、`components/userStorage.mjs`、其余四本词书 JSON

@@ -746,6 +746,14 @@ DISCRIM_IRREGULAR = {
 DISCRIM_SUPPLEMENT_WORDS = 16
 DISCRIM_SUPPLEMENT_PHRASES = 35
 
+# ---------------------------------------------------------------------------
+# 词频书编排：从难到易 + 删减小学初中课标常见词
+# ---------------------------------------------------------------------------
+SIMPLE_WORDS_SRC = os.path.join(ROOT, "docs", "义务教育课标常见词.json")
+# 四档展示顺序（从难到易），词义辨析补充组由 append_discrimination_* 追加在最后
+FREQ_BAND_ORDER = ["超纲词", "低频词", "中频词", "高频词"]
+FREQ_BAND_KEYS = {"超纲词": "out", "低频词": "low", "中频词": "mid", "高频词": "high"}
+
 
 def normalize_meaning(value):
     """词频源释义用换行分隔多个词性义项；数据层统一成中文分号，与其它词书一致。"""
@@ -1121,6 +1129,48 @@ def append_discrimination_phrases(collections, words, sup):
         })
 
 
+def load_simple_words(json_path):
+    """读取义务教育课标常见词表（docs/义务教育课标常见词.json）。"""
+    words = read_json(json_path).get("words", [])
+    if not words:
+        raise SystemExit("义务教育课标常见词表为空：%s" % json_path)
+    simple = {str(w).strip().lower() for w in words if str(w).strip()}
+    if not simple:
+        raise SystemExit("义务教育课标常见词表解析后为空")
+    return simple
+
+
+def rebuild_words_freq_easy_first(words, unit):
+    """从难到易（超纲 → 低频 → 中频 → 高频）重排词频书、按 unit 重新切组并连续重编号。
+
+    输入为删减简单词之后的四档词条；词义辨析补充组由 append_discrimination_words
+    在其后追加。重编号意味着词频书的旧进度不再一一对应（用户已知并接受）。"""
+    collections, ordered = [], []
+    next_id = 1
+    for band in FREQ_BAND_ORDER:
+        band_words = sorted((w for w in words if w["section"] == band), key=lambda w: w["id"])
+        for start in range(0, len(band_words), unit):
+            chunk = band_words[start:start + unit]
+            unit_no = start // unit + 1
+            cid = "%s-%02d" % (FREQ_BAND_KEYS[band], unit_no)
+            ctitle = "%s · 第 %d–%d 词" % (band, next_id, next_id + len(chunk) - 1)
+            collections.append({
+                "id": cid,
+                "title": ctitle,
+                "section": band,
+                "sortOrder": len(collections),
+                "wordCount": len(chunk),
+                "range": [next_id, next_id + len(chunk) - 1],
+            })
+            for w in chunk:
+                w["id"] = w["number"] = next_id
+                w["collectionId"] = cid
+                w["collectionTitle"] = ctitle
+                ordered.append(w)
+                next_id += 1
+    return collections, ordered
+
+
 def read_json(path):
     with io.open(path, encoding="utf-8") as f:
         return json.load(f)
@@ -1167,6 +1217,15 @@ def build(out_root):
             "——若为预期变更，请同步 DISCRIM_SUPPLEMENT_* 常量并在 README / progress 留痕"
             % (len(sup_words), DISCRIM_SUPPLEMENT_WORDS, len(sup_phrases), DISCRIM_SUPPLEMENT_PHRASES)
         )
+    # 4.6) 词频书从难到易重排（超纲 → 低频 → 中频 → 高频），并删减课标常见的小学初中词后重新连续编号。
+    # 过滤只作用于四档；词义辨析补充组（words-freq 尾部 + phrases-freq）是精挑内容，不参与删减。
+    # 差集参照 word_known 已在过滤前用全量词表计算，避免被删的简单词被误补回。
+    simple_words = load_simple_words(SIMPLE_WORDS_SRC)
+    removed = [w for w in words_wf if w["section"] != "词义辨析补充"
+               and w["word"].strip().lower() in simple_words]
+    kept = [w for w in words_wf if w["section"] != "词义辨析补充"
+            and w["word"].strip().lower() not in simple_words]
+    collections_wf, words_wf = rebuild_words_freq_easy_first(kept, FREQ_WORD_UNIT)
     append_discrimination_words(collections_wf, words_wf, sup_words)
     append_discrimination_phrases(collections_pf, words_pf, sup_phrases)
 
@@ -1230,7 +1289,7 @@ def build(out_root):
                 "name": "真题单词频率统计",
                 "shortName": "真题词频",
                 "subtitle": "25 省真题 · 按频次四档",
-                "description": "25 省历年真题统计的单词，按高频 / 中频 / 低频 / 超纲四档、每 200 词一组编排；按真题出现频次从高到低排列，带核心释义，尾部另补词义辨析选项高频词。",
+                "description": "25 省历年真题统计的单词，按超纲 / 低频 / 中频 / 高频从难到易、每 200 词一组编排；已删减小学初中课标常见词，带真题频次与核心释义，尾部另补词义辨析选项高频词。",
                 "dataUrl": "/data/books/words-freq.json",
                 "wordCount": len(words_wf),
                 "collectionCount": len(collections_wf),
@@ -1308,6 +1367,7 @@ def build(out_root):
         cats_pf[w["category"]] = cats_pf.get(w["category"], 0) + 1
     print("phrases-freq: units=%d words=%d categories=%s" % (len(collections_pf), len(words_pf), sorted(cats_pf.items(), key=lambda kv: -kv[1])))
     print("discrimination: supplement words=%d phrases=%d" % (len(sup_words), len(sup_phrases)))
+    print("words-freq simple-filter: removed=%d kept=%d units=%d" % (len(removed), len(words_wf), len(collections_wf)))
     cats_vi = {}
     for w in words_vi:
         cats_vi[w["category"]] = cats_vi.get(w["category"], 0) + 1

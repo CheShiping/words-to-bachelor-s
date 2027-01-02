@@ -242,6 +242,17 @@
       ],
       "status": "done",
       "evidence": "npm run catalog：manifest 仅 phrases-764(764) / words-freq(6665) / phrases-freq(524) / verbs-irregular(72) / core-words(878)，words-4449.json 不再生成且已从仓库删除，words-freq 与 phrases-freq 数据不变（36 组为 feat-023）；node scripts/check_books_ui.mjs 135/135 通过（五书弹框首屏无需滚动 / 不出现 3500 与 4449 / 已下架 4449 自动清空 activeBookId 且旧桶进度保留 / 其它词书进度不受影响 / 无 JS 异常）；node scripts/check_flash_mastered.mjs 30/30（夹具换 words-freq，cardNo 按 # 前缀取编号徽章）；node scripts/check_migration.mjs 6/6；CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh 六份数据幂等 + 构建通过，out/ 已重新导出"
+    },
+    {
+      "id": "feat-025",
+      "name": "词频书从难到易编排并删减小学初中课标词",
+      "description": "真题单词频率统计的编排顺序改为超纲 → 低频 → 中频 → 高频（从难到易，首页推荐超纲第一组），并按内置的义务教育课标常见词表（docs/义务教育课标常见词.json，保守口径宁漏勿误删）过滤四档中的小学初中常见词；过滤后重新连续编号（用户接受词频书进度重置），词义辨析补充组保留并编号顺延；差集参照仍用未过滤全量词表，补充数量锚定不变",
+      "dependencies": [
+        "feat-022",
+        "feat-023"
+      ],
+      "status": "done",
+      "evidence": "npm run catalog：words-freq units=32 words=5750（超纲 13 / 低频 10 / 中频 4 / 高频 4 / 词义辨析补充 1），simple-filter removed=915；首词变为超纲档 percent（真题 169 次）；supplement 锚定 16/35 不变（差集参照用过滤前全量词集）；其余四本词书 JSON 字节不变；node scripts/check_books_ui.mjs 133→修正断言数字后 135/135 通过（五档路径顺序 超纲/低频/中频/高频/补充、推荐词集超纲第 1–200 词、词典库 32 组 / 5750 条、补充组下拉）；node scripts/check_migration.mjs 6/6；node scripts/check_flash_mastered.mjs 30/30；CODEBUDDY_SAFE_DELETE_BULK_THRESHOLD=2000 ./init.sh 六份数据幂等 + 构建通过，out/ 已重新导出"
     }
   ]
 }
